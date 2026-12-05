@@ -10,6 +10,7 @@ RES = os.path.join(AQUI, "..", "app", "src", "main", "res")
 NAVY_TOP, NAVY_BOT = (31, 54, 69), (12, 22, 29)
 DOOR, DOOR_DARK = (36, 64, 80), (27, 47, 60)
 GOLD, GOLD_DEEP = (242, 181, 68), (214, 148, 38)
+RED = (226, 74, 61)
 SS = 4  # supersampling
 SCALE = 0.78  # tamanho da porta em relação ao ícone
 
@@ -84,7 +85,37 @@ def foreground(size, mono=False):
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     off = (S - small.size[0]) // 2
     out.alpha_composite(small, (off, off - int(S * 0.01)))
+    ribbon(out, u, mono)
     return out.resize((size, size), Image.LANCZOS)
+
+
+def ribbon(im, u, mono=False):
+    """Fitinha pequena a dizer PRO, inclinada no canto de cima da porta (dentro da zona segura)."""
+    w, h = 20 * u, 6.8 * u
+    notch = 1.9 * u
+    layer = Image.new("RGBA", (int(w), int(h)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    fill = (255, 255, 255, 255) if mono else RED + (255,)
+    # fita com as pontas em "V"
+    d.polygon([(0, 0), (w, 0), (w - notch, h / 2), (w, h), (0, h), (notch, h / 2)], fill=fill)
+    f = font_pro(int(4.8 * u))
+    tw = d.textlength("PRO", font=f)
+    box = d.textbbox((0, 0), "PRO", font=f)
+    ty = (h - (box[3] - box[1])) / 2 - box[1]
+    d.text(((w - tw) / 2, ty), "PRO", font=f, fill=(0, 0, 0, 0) if mono else (255, 255, 255, 255))
+    rot = layer.rotate(-20, resample=Image.BICUBIC, expand=True)
+    cx, cy = 65 * u, 35.5 * u
+    im.alpha_composite(rot, (int(cx - rot.size[0] / 2), int(cy - rot.size[1] / 2)))
+
+
+def font_pro(px):
+    from PIL import ImageFont
+    for path in ("/usr/share/fonts/opentype/inter/Inter-Black.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(path, px)
+        except OSError:
+            pass
+    return ImageFont.load_default()
 
 
 def full(size, rounded):
