@@ -1,6 +1,6 @@
 # Sala dos Enigmas Pro
 
-Jogo Android em português de Portugal, português do Brasil, espanhol e inglês (botão de língua no topo): estás fechado numa sala com 12 portas e cada porta só abre quando resolves o problema que a guarda. Tens 3 vidas.
+Jogo Android em português de Portugal, português do Brasil, espanhol e inglês (botão de língua no topo): estás fechado numa sala com 12 portas e cada porta só abre quando resolves o problema que a guarda. Tens 15 vidas.
 
 | Porta | Problema |
 |---|---|

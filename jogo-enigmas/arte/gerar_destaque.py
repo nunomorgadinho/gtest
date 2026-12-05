@@ -6,10 +6,10 @@ from gerar_icone import AQUI, NAVY_TOP, NAVY_BOT, GOLD, foreground
 W, H = 1024, 500
 FONTES = "/usr/share/fonts/opentype/inter"
 TEXTOS = {
-    "pt": ("12 PORTAS · 3 VIDAS", ["Sala dos", "Enigmas Pro"], "Resolve 12 enigmas para escapar."),
-    "br": ("12 PORTAS · 3 VIDAS", ["Sala dos", "Enigmas Pro"], "Resolva 12 enigmas para escapar."),
-    "es": ("12 PUERTAS · 3 VIDAS", ["La Sala de los", "Enigmas Pro"], "Resuelve 12 enigmas para escapar."),
-    "en": ("12 DOORS · 3 LIVES", ["The Puzzle", "Room Pro"], "Solve 12 puzzles to escape."),
+    "pt": ("12 PORTAS · 15 VIDAS", ["Sala dos", "Enigmas Pro"], "Resolve 12 enigmas para escapar."),
+    "br": ("12 PORTAS · 15 VIDAS", ["Sala dos", "Enigmas Pro"], "Resolva 12 enigmas para escapar."),
+    "es": ("12 PUERTAS · 15 VIDAS", ["La Sala de los", "Enigmas Pro"], "Resuelve 12 enigmas para escapar."),
+    "en": ("12 DOORS · 15 LIVES", ["The Puzzle", "Room Pro"], "Solve 12 puzzles to escape."),
 }
 WHITE, MUTED = (238, 243, 241), (157, 179, 189)
 SHAPE_COLORS = [(239, 106, 91), (90, 169, 242), (79, 201, 138), (183, 124, 242)]

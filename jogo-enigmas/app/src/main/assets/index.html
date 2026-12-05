@@ -41,7 +41,7 @@ body {
 .hud-stats { flex: 1; min-width: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .hud-stats[hidden] { display: none !important; }
 .hud-tools { margin-left: auto; display: flex; gap: 6px; }
-.lives { font-size: 18px; letter-spacing: 1px; white-space: nowrap; color: var(--bad); }
+.lives { font-size: 17px; font-weight: 700; white-space: nowrap; color: var(--bad); font-variant-numeric: tabular-nums; }
 .lives .off { color: var(--line); }
 .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; white-space: nowrap; font-size: 14px; color: var(--muted); }
 .chip b { color: var(--fg); }
@@ -378,8 +378,8 @@ L10N.pt = {
   lives: "Vidas", level: "Nível", language: "Língua", chooseLang: "Escolhe a língua",
   musicOn: "Ligar música", musicOff: "Desligar música",
   wrong: "Errado!", noLives: "Sem vidas!", lostLife: "Perdeste uma vida.",
-  homeEyebrow: "12 problemas · 3 vidas", title: "Sala dos Enigmas Pro",
-  homeText: "Estás fechado numa sala com 12 portas. Cada porta só abre quando resolves o problema que a guarda. Erras, perdes uma vida. Perdes as três, ficas preso.",
+  homeEyebrow: "12 problemas · 15 vidas", title: "Sala dos Enigmas Pro",
+  homeText: "Estás fechado numa sala com 12 portas. Cada porta só abre quando resolves o problema que a guarda. Erras, perdes uma vida. Tens 15; se as perderes todas, ficas preso.",
   pickLevel: "Toca num nível para começar logo nessa porta.",
   best: n => `Melhor pontuação: ${n}`, start: "Começar", achievements: "Conquistas",
   door: (n, tag) => `Porta ${n} · ${tag}`, openDoor: "Abrir a porta", doorOpened: n => `Porta ${n} aberta`,
@@ -437,7 +437,7 @@ L10N.pt = {
   ach: {
     primeira: ["Primeira porta", "Abre a primeira porta."],
     persistente: ["Persistente", "Começa 3 jogos."],
-    preso: ["Ficaste preso", "Perde as três vidas."],
+    preso: ["Ficaste preso", "Perde todas as vidas."],
     maestro: ["Maestro", "Liga ou desliga a música."],
     calculadora: ["Olho de lince", "Encontra os 5 diferentes sem errar."],
     padroes: ["Leitor de padrões", "Acerta todos os padrões de formas."],
@@ -464,7 +464,7 @@ L10N.br = {
   ...L10N.pt,
   language: "Idioma", chooseLang: "Escolha o idioma",
   lostLife: "Você perdeu uma vida.",
-  homeText: "Você está trancado numa sala com 12 portas. Cada porta só abre quando você resolve o problema que a guarda. Errou, perde uma vida. Perdeu as três, fica preso.",
+  homeText: "Você está trancado numa sala com 12 portas. Cada porta só abre quando você resolve o problema que a guarda. Errou, perde uma vida. Você tem 15; se perder todas, fica preso.",
   pickLevel: "Toque num nível para começar direto nessa porta.",
   done: "Você conseguiu!", youHave: n => `Você tem ${n} pontos.`,
   livesBonus: n => ` · Bônus de vidas: ${n}`, playAgain: "Jogar de novo",
@@ -511,7 +511,7 @@ L10N.br = {
   ach: {
     primeira: ["Primeira porta", "Abra a primeira porta."],
     persistente: ["Persistente", "Comece 3 jogos."],
-    preso: ["Ficou preso", "Perca as três vidas."],
+    preso: ["Ficou preso", "Perca todas as vidas."],
     maestro: ["Maestro", "Ligue ou desligue a música."],
     calculadora: ["Olho de lince", "Encontre os 5 diferentes sem errar."],
     padroes: ["Leitor de padrões", "Acerte todos os padrões de formas."],
@@ -538,8 +538,8 @@ L10N.es = {
   lives: "Vidas", level: "Nivel", language: "Idioma", chooseLang: "Elige el idioma",
   musicOn: "Activar música", musicOff: "Desactivar música",
   wrong: "¡Incorrecto!", noLives: "¡Sin vidas!", lostLife: "Has perdido una vida.",
-  homeEyebrow: "12 problemas · 3 vidas", title: "La Sala de los Enigmas Pro",
-  homeText: "Estás encerrado en una sala con 12 puertas. Cada puerta solo se abre cuando resuelves el problema que la protege. Si fallas, pierdes una vida. Si pierdes las tres, te quedas atrapado.",
+  homeEyebrow: "12 problemas · 15 vidas", title: "La Sala de los Enigmas Pro",
+  homeText: "Estás encerrado en una sala con 12 puertas. Cada puerta solo se abre cuando resuelves el problema que la protege. Si fallas, pierdes una vida. Tienes 15; si las pierdes todas, te quedas atrapado.",
   pickLevel: "Toca un nivel para empezar directamente en esa puerta.",
   best: n => `Mejor puntuación: ${n}`, start: "Empezar", achievements: "Logros",
   door: (n, tag) => `Puerta ${n} · ${tag}`, openDoor: "Abrir la puerta", doorOpened: n => `Puerta ${n} abierta`,
@@ -597,7 +597,7 @@ L10N.es = {
   ach: {
     primeira: ["Primera puerta", "Abre la primera puerta."],
     persistente: ["Persistente", "Empieza 3 partidas."],
-    preso: ["Atrapado", "Pierde las tres vidas."],
+    preso: ["Atrapado", "Pierde todas las vidas."],
     maestro: ["Maestro", "Activa o desactiva la música."],
     calculadora: ["Ojo de lince", "Encuentra los 5 diferentes sin fallar."],
     padroes: ["Lector de patrones", "Acierta todos los patrones de formas."],
@@ -624,8 +624,8 @@ L10N.en = {
   lives: "Lives", level: "Level", language: "Language", chooseLang: "Choose your language",
   musicOn: "Turn music on", musicOff: "Turn music off",
   wrong: "Wrong!", noLives: "Out of lives!", lostLife: "You lost a life.",
-  homeEyebrow: "12 puzzles · 3 lives", title: "The Puzzle Room Pro",
-  homeText: "You're locked in a room with 12 doors. Each door only opens when you solve the puzzle guarding it. Get one wrong and you lose a life. Lose all three and you're stuck.",
+  homeEyebrow: "12 puzzles · 15 lives", title: "The Puzzle Room Pro",
+  homeText: "You're locked in a room with 12 doors. Each door only opens when you solve the puzzle guarding it. Get one wrong and you lose a life. You have 15; lose them all and you're stuck.",
   pickLevel: "Tap a level to start straight at that door.",
   best: n => `Best score: ${n}`, start: "Start", achievements: "Achievements",
   door: (n, tag) => `Door ${n} · ${tag}`, openDoor: "Open the door", doorOpened: n => `Door ${n} open`,
@@ -683,7 +683,7 @@ L10N.en = {
   ach: {
     primeira: ["First door", "Open the first door."],
     persistente: ["Persistent", "Start 3 games."],
-    preso: ["Trapped", "Lose all three lives."],
+    preso: ["Trapped", "Lose all your lives."],
     maestro: ["Maestro", "Turn the music on or off."],
     calculadora: ["Eagle eye", "Spot all 5 odd ones without a mistake."],
     padroes: ["Pattern reader", "Get every shape pattern right."],
@@ -765,11 +765,12 @@ const S = { level: 0, score: 0, lives: 3, stars: [], view: null, result: null, f
 const best = { get() { try { return +localStorage.getItem("enigmas-best") || 0; } catch (e) { return 0; } },
                set(v) { try { localStorage.setItem("enigmas-best", v); } catch (e) {} } };
 const fullGame = () => S.from === 0;
+const MAX_LIVES = 15, LIFE_BONUS = 10; // bónus no fim por cada vida que sobra
 
 function hud() {
   $("#hud").hidden = false;
   showRestart(!S.result);
-  $("#lives").innerHTML = [0, 1, 2].map(i => i < S.lives ? "♥" : '<span class="off">♥</span>').join("");
+  $("#lives").textContent = `♥ ${S.lives}`;
   $("#lvl").textContent = S.level + 1;
   $("#lvlTotal").textContent = LEVELS.length;
   $("#score").textContent = S.score;
@@ -1578,7 +1579,7 @@ function home() {
 }
 /* Começa um jogo na porta indicada (0 = desde o início) */
 function start(from = 0) {
-  S.gameId++; S.from = from; S.level = from; S.score = 0; S.lives = 3; S.stars = []; S.result = null;
+  S.gameId++; S.from = from; S.level = from; S.score = 0; S.lives = MAX_LIVES; S.stars = []; S.result = null;
   beep(520, .08); Ach.gameStarted(); intro();
 }
 function intro() {
@@ -1620,7 +1621,7 @@ function levelDone(stars) {
 /* Calcula o resultado uma vez; o ecrã pode ser redesenhado noutra língua.
    Só um jogo começado na porta 1 conta para o recorde. */
 function finale(won) {
-  const total = S.score + (S.lives > 0 ? S.lives * 50 : 0);
+  const total = S.score + (S.lives > 0 ? S.lives * LIFE_BONUS : 0);
   const prev = best.get(); if (fullGame() && total > prev) best.set(total);
   S.score = total; hud();
   S.result = { won, total, prev, full: fullGame(), from: S.from + 1, lives: S.lives, door: S.level + 1, stars: S.stars.reduce((a, b) => a + (b || 0), 0) };
@@ -1635,7 +1636,7 @@ function renderFinale() {
     h("p", { class: "center" }, R.won ? (R.full ? t("winText") : t("winFromText", R.from)) : t("loseText", R.door, LEVELS.length)),
     h("div", { class: "card" },
       h("div", { class: "big" }, `${R.total} pts`),
-      h("p", { class: "center" }, t("starsLine", R.stars, LEVELS.length * 3) + (R.lives > 0 ? t("livesBonus", R.lives * 50) : "")),
+      h("p", { class: "center" }, t("starsLine", R.stars, LEVELS.length * 3) + (R.lives > 0 ? t("livesBonus", R.lives * LIFE_BONUS) : "")),
       R.full && R.total > R.prev ? h("p", { class: "center", style: "color:var(--accent);font-weight:700" }, t("newRecord")) : h("p", { class: "center" }, t("record", Math.max(R.prev, best.get())))),
     h("div", { class: "spacer" }),
     h("button", { class: "btn", onclick: () => start(0) }, t("playAgain")),
@@ -1649,7 +1650,7 @@ function win() {
   finale(true);
   if (!full) return; // as conquistas do jogo completo só contam começando na porta 1
   Ach.unlock("livre");
-  if (lives === 3) Ach.unlock("arranhao");
+  if (lives === MAX_LIVES) Ach.unlock("arranhao");
   if (lives === 1) Ach.unlock("fio");
   if (stars === LEVELS.length * 3) Ach.unlock("mestre");
   if (S.score >= 1300) Ach.unlock("brilhante");
