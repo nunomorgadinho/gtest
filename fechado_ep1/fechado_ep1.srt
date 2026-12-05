@@ -1,0 +1,224 @@
+1
+00:00:10,000 --> 00:00:14,000
+NARRADOR: Rui Matos, 34 anos. Mais uma segunda-feira como todas as outras.
+
+2
+00:00:15,000 --> 00:00:18,000
+NARRADOR: Ou pelo menos, era isso que ele pensava.
+
+3
+00:00:20,000 --> 00:00:23,000
+RUI: Ugh... já são oito horas?
+
+4
+00:00:25,000 --> 00:00:29,000
+RUI: Hoje não posso chegar atrasado. Outra vez não.
+
+5
+00:00:31,000 --> 00:00:35,500
+RUI: Estranho... o despertador do vizinho costuma tocar antes do meu.
+
+6
+00:00:40,000 --> 00:00:43,000
+RUI: Café. Preciso de café.
+
+7
+00:00:46,000 --> 00:00:50,000
+RUI: Vamos ver as notícias...
+
+8
+00:00:51,000 --> 00:00:54,000
+RÁDIO: *chhhh*... *estática*...
+
+9
+00:00:56,000 --> 00:01:00,000
+RUI: Que estranho. Esta estação nunca falha.
+
+10
+00:01:03,000 --> 00:01:07,000
+RUI: Deve ser outra vez a antena. Trato disso logo à noite.
+
+11
+00:01:08,500 --> 00:01:12,000
+NARRADOR: Ele não ia sair de casa à noite. Nem de manhã.
+
+12
+00:01:15,000 --> 00:01:18,000
+RUI: Chaves, carteira, telemóvel. Pronto.
+
+13
+00:01:21,000 --> 00:01:24,000
+RUI: Hã? A porta não abre.
+
+14
+00:01:26,000 --> 00:01:29,000
+RUI: Vá lá... abre!
+
+15
+00:01:32,000 --> 00:01:36,000
+RUI: A fechadura roda, mas a porta não se mexe nem um milímetro.
+
+16
+00:01:38,500 --> 00:01:42,500
+RUI: É como se estivesse... colada à parede.
+
+17
+00:01:43,500 --> 00:01:47,000
+RUI: Está bem. Calma, Rui. Há sempre a janela.
+
+18
+00:01:50,000 --> 00:01:53,000
+RUI: Mas o que é isto?
+
+19
+00:01:55,000 --> 00:01:59,000
+RUI: Nevoeiro? Não se vê a rua. Não se vê nada.
+
+20
+00:02:01,000 --> 00:02:05,500
+RUI: A janela também não abre... e o vidro está gelado.
+
+21
+00:02:08,000 --> 00:02:12,000
+RUI: Olá?! Está aí alguém?! Consegue ouvir-me?
+
+22
+00:02:15,000 --> 00:02:20,000
+NARRADOR: Lá fora, ninguém respondeu. Lá fora, nada se mexia... ou quase nada.
+
+23
+00:02:25,000 --> 00:02:28,500
+RUI: Ok. Liga a alguém. Liga à mãe.
+
+24
+00:02:31,000 --> 00:02:34,500
+RUI: Sem rede. Sem Wi-Fi. Nada.
+
+25
+00:02:37,000 --> 00:02:40,500
+RUI: E o 112? Pelo menos o 112 tem de funcionar.
+
+26
+00:02:41,000 --> 00:02:44,000
+TELEMÓVEL: Chamada falhada.
+
+27
+00:02:46,000 --> 00:02:51,000
+RUI: Isto não está a acontecer. Isto não pode estar a acontecer.
+
+28
+00:02:55,000 --> 00:02:58,000
+RÁDIO: ...*chhh*... aviso de emergência... *chhh*...
+
+29
+00:02:59,000 --> 00:03:04,000
+RÁDIO: ...a todos os residentes: permaneçam dentro de casa.
+
+30
+00:03:05,000 --> 00:03:09,000
+RÁDIO: Não tentem sair. Não abram portas nem janelas.
+
+31
+00:03:10,000 --> 00:03:14,000
+RÁDIO: Racionem a água e a comida. Aguardem novas instruções.
+
+32
+00:03:15,000 --> 00:03:18,500
+RÁDIO: Repito: não abram a porta... a ninguém.
+
+33
+00:03:21,000 --> 00:03:26,000
+RUI: A ninguém? Mas... quem é que ia bater à porta?
+
+34
+00:03:30,000 --> 00:03:34,000
+NARRADOR: Regra número um para sobreviver: saber o que se tem.
+
+35
+00:03:36,000 --> 00:03:39,000
+RUI: Ok. Inventário. Vamos lá.
+
+36
+00:03:41,000 --> 00:03:44,500
+RUI: Seis latas de atum. Dois pacotes de massa.
+
+37
+00:03:46,000 --> 00:03:49,500
+RUI: Meio pacote de arroz, bolachas e... um frasco de pickles.
+
+38
+00:03:51,000 --> 00:03:54,500
+RUI: Quem é que compra pickles? Eu, pelos vistos.
+
+39
+00:03:57,000 --> 00:04:01,500
+RUI: Quatro garrafas de água. Se poupar, dá para uma semana.
+
+40
+00:04:04,000 --> 00:04:09,000
+RUI: Uma semana. Espero não precisar de tanto tempo.
+
+41
+00:04:15,000 --> 00:04:19,500
+RUI: Vi isto num documentário: encher a banheira enquanto há água.
+
+42
+00:04:22,000 --> 00:04:25,500
+RUI: Se a água da torneira for abaixo, fico com reserva.
+
+43
+00:04:28,000 --> 00:04:32,000
+RUI: Vamos, vamos... não pares agora.
+
+44
+00:04:35,000 --> 00:04:40,500
+NARRADOR: A torneira tossiu. Depois parou. Mas a banheira estava cheia.
+
+45
+00:04:45,000 --> 00:04:48,500
+NARRADOR: As horas passaram devagar. O nevoeiro não.
+
+46
+00:04:51,000 --> 00:04:54,000
+RUI: A luz... não, não, não. Agora não.
+
+47
+00:04:56,500 --> 00:05:00,000
+RUI: Velas. Onde é que eu guardei as velas?
+
+48
+00:05:03,000 --> 00:05:07,000
+RUI: Pronto. Pelo menos não fico às escuras.
+
+49
+00:05:08,500 --> 00:05:12,000
+RUI: Primeiro dia. Sobrevivi ao primeiro dia.
+
+50
+00:05:15,000 --> 00:05:18,000
+NARRADOR: E então, já perto da meia-noite...
+
+51
+00:05:19,000 --> 00:05:21,500
+SOM: TOC. TOC. TOC.
+
+52
+00:05:23,000 --> 00:05:26,000
+RUI: ...Está alguém aí?
+
+53
+00:05:28,000 --> 00:05:32,500
+VOZ: Rui? Rui, sou eu. Abre a porta, está frio cá fora.
+
+54
+00:05:34,000 --> 00:05:37,000
+RUI: Mãe?! Mãe, és tu?
+
+55
+00:05:39,000 --> 00:05:43,000
+VOZ: Abre a porta, filho. Abre... a... porta.
+
+56
+00:05:44,500 --> 00:05:50,000
+RUI: "Não abram a porta a ninguém." ...A minha mãe vive no Porto.
+
