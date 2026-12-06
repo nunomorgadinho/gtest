@@ -1,0 +1,36 @@
+1
+00:00:00,400 --> 00:00:03,700
+NARRADOR: Uma manhã, a porta do Rui deixou de abrir.
+
+2
+00:00:04,400 --> 00:00:07,700
+RUI: Não se vê a rua. Não se vê nada.
+
+3
+00:00:08,400 --> 00:00:11,700
+RÁDIO: Não abram a porta... a ninguém.
+
+4
+00:00:12,400 --> 00:00:15,700
+SOM: TOC. TOC. TOC.
+
+5
+00:00:16,400 --> 00:00:19,700
+RUI: "Não respondas à voz."
+
+6
+00:00:20,400 --> 00:00:23,700
+ALBANO: Já vi isto uma vez. Durou nove dias.
+
+7
+00:00:24,400 --> 00:00:27,700
+RUI: Mas isto é um terceiro andar!
+
+8
+00:00:28,400 --> 00:00:31,700
+VOZ: Rui. Rui. Rui.
+
+9
+00:00:32,400 --> 00:00:35,700
+ALBANO: Eu não deixei bilhete nenhum.
+
