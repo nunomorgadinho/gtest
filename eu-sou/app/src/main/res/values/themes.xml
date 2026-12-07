@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.EuSou" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FFF7F2FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#FFF7F2FA</item>
+    </style>
+</resources>
