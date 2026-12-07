@@ -169,6 +169,9 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
+    var question by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("") }
+    var forgot by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -186,6 +189,8 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
                 }
                 password.length < 6 -> { error = "A palavra-passe precisa de pelo menos 6 caracteres."; return }
                 password != confirm -> { error = "As palavras-passe não coincidem."; return }
+                question.isBlank() -> { error = "Escreve uma pergunta de segurança."; return }
+                answer.isBlank() -> { error = "Escreve a resposta à tua pergunta."; return }
                 db.usernameExists(u) -> { error = "Esse utilizador já existe."; return }
             }
         } else if (u.isEmpty() || password.isEmpty()) {
@@ -194,7 +199,8 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
         busy = true
         scope.launch {
             val result = withContext(Dispatchers.Default) {
-                if (registering) db.user(db.createUser(name, u, password)) else db.login(u, password)
+                if (registering) db.user(db.createUser(name, u, password, question, answer))
+                else db.login(u, password)
             }
             busy = false
             if (result == null) error = "Utilizador ou palavra-passe errados." else onLoggedIn(result)
@@ -284,6 +290,8 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
             if (registering) {
                 Spacer(Modifier.height(12.dp))
                 PasswordField(confirm, { confirm = it }, "Confirmar palavra-passe")
+                Spacer(Modifier.height(20.dp))
+                SecurityQuestionFields(question, { question = it }, answer, { answer = it })
             }
 
             error?.let {
@@ -298,6 +306,11 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.onPrimary)
                 else Text(if (registering) "Criar a minha conta" else "Entrar")
+            }
+            if (!registering) {
+                TextButton(onClick = { forgot = true; error = null }) {
+                    Text("Esqueci-me da palavra-passe")
+                }
             }
             Spacer(Modifier.height(16.dp))
             if (!registering && accounts.isNotEmpty()) {
@@ -330,6 +343,135 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
             onDismiss = { toDelete = null },
         )
     }
+    if (forgot) {
+        ForgotPasswordDialog(
+            db, initialUsername = username,
+            onReset = { u -> forgot = false; onLoggedIn(u) },
+            onDismiss = { forgot = false },
+        )
+    }
+}
+
+val QUESTION_IDEAS = listOf(
+    "Como se chamava o meu primeiro animal?",
+    "Qual é a minha comida preferida?",
+    "Em que rua cresci?",
+    "Qual o nome da minha melhor amiga de infância?",
+)
+
+/** A pessoa escreve a sua própria pergunta (ou parte de uma sugestão) e a resposta. */
+@Composable
+fun SecurityQuestionFields(
+    question: String, onQuestion: (String) -> Unit,
+    answer: String, onAnswer: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Text("Pergunta de segurança", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Escolhe uma pergunta só tua. Se te esqueceres da palavra-passe, respondes a ela para criar uma nova.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = question, onValueChange = onQuestion,
+            label = { Text("A tua pergunta") },
+            leadingIcon = { Icon(Icons.Default.Info, null) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 6.dp),
+        ) {
+            items(QUESTION_IDEAS) { q ->
+                SuggestionChip(onClick = { onQuestion(q) }, label = { Text(q) })
+            }
+        }
+        PasswordField(answer, onAnswer, "A tua resposta")
+        Text(
+            "Maiúsculas e acentos não contam.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun ForgotPasswordDialog(
+    db: Db, initialUsername: String, onReset: (User) -> Unit, onDismiss: () -> Unit,
+) {
+    var username by remember { mutableStateOf(initialUsername.trim()) }
+    var question by remember { mutableStateOf<String?>(null) } // null = ainda não procurou
+    var answer by remember { mutableStateOf("") }
+    var new1 by remember { mutableStateOf("") }
+    var new2 by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val q = question
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Esqueci-me da palavra-passe") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (q == null) {
+                    Text("Qual é o teu utilizador?")
+                    OutlinedTextField(
+                        value = username, onValueChange = { username = it },
+                        label = { Text("Utilizador") }, singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Person, null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else if (q.isEmpty()) {
+                    Text(
+                        "Esta conta foi criada antes de existir a pergunta de segurança, por isso não dá " +
+                            "para recuperar a palavra-passe. Se te lembrares dela, entra e define a pergunta " +
+                            "em \"A minha conta\"."
+                    )
+                } else {
+                    Text("Responde à tua pergunta:", style = MaterialTheme.typography.labelLarge)
+                    Text(q, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    PasswordField(answer, { answer = it }, "Resposta")
+                    PasswordField(new1, { new1 = it }, "Nova palavra-passe")
+                    PasswordField(new2, { new2 = it }, "Repetir nova palavra-passe")
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            when {
+                q == null -> TextButton(onClick = {
+                    error = null
+                    val found = db.securityQuestion(username)
+                    if (found == null) error = "Não há nenhuma conta com esse utilizador."
+                    else question = found
+                }) { Text("Continuar") }
+                q.isEmpty() -> TextButton(onClick = onDismiss) { Text("Percebi") }
+                else -> TextButton(enabled = !busy, onClick = {
+                    error = when {
+                        answer.isBlank() -> "Escreve a resposta."
+                        new1.length < 6 -> "A nova precisa de pelo menos 6 caracteres."
+                        new1 != new2 -> "As novas não coincidem."
+                        else -> null
+                    }
+                    if (error != null) return@TextButton
+                    busy = true
+                    scope.launch {
+                        val u = withContext(Dispatchers.Default) { db.resetPassword(username, answer, new1) }
+                        busy = false
+                        if (u != null) onReset(u) else error = "A resposta não está certa."
+                    }
+                }) { Text("Mudar e entrar") }
+            }
+        },
+        dismissButton = {
+            if (q == null || q.isNotEmpty()) TextButton(onClick = onDismiss) { Text("Cancelar") }
+        },
+    )
 }
 
 @Composable
@@ -643,7 +785,8 @@ fun ProfileScreen(
 ) {
     var name by remember(user) { mutableStateOf(user.name) }
     var bio by remember(user) { mutableStateOf(user.bio) }
-    var dialog by remember { mutableStateOf<String?>(null) } // "pass" | "delete"
+    var dialog by remember { mutableStateOf<String?>(null) } // "pass" | "question" | "delete"
+    var hasQuestion by remember(user) { mutableStateOf(db.securityQuestionOf(user.id).isNotEmpty()) }
     var msg by remember { mutableStateOf<String?>(null) }
     val dirty = name.trim() != user.name || bio.trim() != user.bio
 
@@ -730,6 +873,22 @@ fun ProfileScreen(
             Spacer(Modifier.height(20.dp))
             Text("Segurança", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
+            if (!hasQuestion) {
+                Card(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                ) {
+                    Text(
+                        "⚠️ Ainda não tens pergunta de segurança. Sem ela, se te esqueceres da palavra-passe não a consegues recuperar.",
+                        Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            OutlinedButton(onClick = { dialog = "question" }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Info, null); Spacer(Modifier.width(8.dp))
+                Text(if (hasQuestion) "Mudar pergunta de segurança" else "Definir pergunta de segurança")
+            }
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { dialog = "pass" }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Lock, null); Spacer(Modifier.width(8.dp)); Text("Mudar palavra-passe")
             }
@@ -749,6 +908,11 @@ fun ProfileScreen(
         "pass" -> ChangePasswordDialog(
             db, user.id,
             onDone = { dialog = null; msg = "Palavra-passe alterada." },
+            onDismiss = { dialog = null },
+        )
+        "question" -> SecurityQuestionDialog(
+            db, user.id,
+            onDone = { dialog = null; hasQuestion = true; msg = "Pergunta de segurança guardada." },
             onDismiss = { dialog = null },
         )
         "delete" -> DeleteAccountDialog(
@@ -805,6 +969,49 @@ fun ChangePasswordDialog(db: Db, userId: Long, onDone: () -> Unit, onDismiss: ()
                     if (ok) onDone() else error = "A palavra-passe atual está errada."
                 }
             }) { Text("Alterar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+@Composable
+fun SecurityQuestionDialog(db: Db, userId: Long, onDone: () -> Unit, onDismiss: () -> Unit) {
+    var question by remember { mutableStateOf(db.securityQuestionOf(userId)) }
+    var answer by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pergunta de segurança") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SecurityQuestionFields(question, { question = it }, answer, { answer = it })
+                PasswordField(pass, { pass = it }, "Palavra-passe atual")
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                error = when {
+                    question.isBlank() -> "Escreve uma pergunta."
+                    answer.isBlank() -> "Escreve a resposta."
+                    else -> null
+                }
+                if (error != null) return@TextButton
+                busy = true
+                scope.launch {
+                    val ok = withContext(Dispatchers.Default) {
+                        db.checkPassword(userId, pass).also { if (it) db.setSecurityQuestion(userId, question, answer) }
+                    }
+                    busy = false
+                    if (ok) onDone() else error = "A palavra-passe atual está errada."
+                }
+            }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )

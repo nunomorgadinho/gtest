@@ -30,7 +30,7 @@ data class Entry(
 )
 
 /** Base de dados local (SQLite). Cada conta só vê as suas próprias entradas. */
-class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 1) {
+class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -41,7 +41,10 @@ class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 1) {
                 pass_hash TEXT NOT NULL,
                 salt TEXT NOT NULL,
                 bio TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL)"""
+                created_at INTEGER NOT NULL,
+                sec_question TEXT NOT NULL DEFAULT '',
+                sec_hash TEXT NOT NULL DEFAULT '',
+                sec_salt TEXT NOT NULL DEFAULT '')"""
         )
         db.execSQL(
             """CREATE TABLE entries(
@@ -58,7 +61,13 @@ class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 1) {
         db.execSQL("CREATE INDEX idx_entries_user ON entries(user_id, created_at)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE users ADD COLUMN sec_question TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE users ADD COLUMN sec_hash TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE users ADD COLUMN sec_salt TEXT NOT NULL DEFAULT ''")
+        }
+    }
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -71,9 +80,16 @@ class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 1) {
             "SELECT 1 FROM users WHERE username = ?", arrayOf(username.trim())
         ).use { it.moveToFirst() }
 
-    fun createUser(name: String, username: String, password: String): Long {
+    fun createUser(
+        name: String, username: String, password: String,
+        question: String, answer: String,
+    ): Long {
         val salt = Crypto.newSalt()
+        val secSalt = Crypto.newSalt()
         val cv = ContentValues().apply {
+            put("sec_question", question.trim())
+            put("sec_salt", secSalt)
+            put("sec_hash", Crypto.hash(normalizeAnswer(answer), secSalt))
             put("name", name.trim())
             put("username", username.trim())
             put("salt", salt)
@@ -101,6 +117,51 @@ class Db(context: Context) : SQLiteOpenHelper(context, "eusou.db", null, 1) {
         ).use { c ->
             c.moveToFirst() && Crypto.matches(password, c.getString(1), c.getString(0))
         }
+
+    // ---------- Pergunta de segurança (recuperar palavra-passe) ----------
+
+    /** Respostas comparadas sem diferenças de maiúsculas, acentos ou espaços extra. */
+    private fun normalizeAnswer(answer: String): String =
+        java.text.Normalizer.normalize(answer.trim().lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace(Regex("\\s+"), " ")
+
+    /** A pergunta que a pessoa escolheu, ou "" se a conta não tem nenhuma. null se o utilizador não existe. */
+    fun securityQuestion(username: String): String? =
+        readableDatabase.rawQuery(
+            "SELECT sec_question, sec_hash FROM users WHERE username = ?", arrayOf(username.trim())
+        ).use { c ->
+            if (!c.moveToFirst()) null
+            else if (c.getString(1).isEmpty()) "" else c.getString(0)
+        }
+
+    fun securityQuestionOf(userId: Long): String =
+        readableDatabase.rawQuery(
+            "SELECT sec_question FROM users WHERE id = ?", arrayOf(userId.toString())
+        ).use { c -> if (c.moveToFirst()) c.getString(0) else "" }
+
+    fun setSecurityQuestion(userId: Long, question: String, answer: String) {
+        val salt = Crypto.newSalt()
+        val cv = ContentValues().apply {
+            put("sec_question", question.trim())
+            put("sec_salt", salt)
+            put("sec_hash", Crypto.hash(normalizeAnswer(answer), salt))
+        }
+        writableDatabase.update("users", cv, "id = ?", arrayOf(userId.toString()))
+    }
+
+    /** Se a resposta estiver certa, troca a palavra-passe e devolve o utilizador. */
+    fun resetPassword(username: String, answer: String, newPassword: String): User? {
+        val row = readableDatabase.rawQuery(
+            "SELECT id, sec_hash, sec_salt FROM users WHERE username = ?", arrayOf(username.trim())
+        ).use { c ->
+            if (!c.moveToFirst()) null else Triple(c.getLong(0), c.getString(1), c.getString(2))
+        } ?: return null
+        val (id, hash, salt) = row
+        if (hash.isEmpty() || !Crypto.matches(normalizeAnswer(answer), salt, hash)) return null
+        changePassword(id, newPassword)
+        return user(id)
+    }
 
     fun changePassword(userId: Long, newPassword: String) {
         val salt = Crypto.newSalt()
