@@ -172,7 +172,8 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val accounts = remember { db.allUsers() }
+    var accounts by remember { mutableStateOf(db.allUsers()) }
+    var toDelete by remember { mutableStateOf<User?>(null) }
 
     fun submit() {
         error = null
@@ -249,6 +250,13 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
                             onClick = { username = acc.username; password = "" },
                             label = { Text(acc.name) },
                             leadingIcon = { Avatar(acc.name, 24) },
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Default.Close, "Eliminar conta de ${acc.name}",
+                                    modifier = Modifier.size(18.dp).clip(CircleShape)
+                                        .clickable { toDelete = acc },
+                                )
+                            },
                         )
                     }
                 }
@@ -292,6 +300,15 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
                 else Text(if (registering) "Criar a minha conta" else "Entrar")
             }
             Spacer(Modifier.height(16.dp))
+            if (!registering && accounts.isNotEmpty()) {
+                Text(
+                    "Para eliminar uma conta guardada, toca no ✕ ao lado do nome.",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             Text(
                 "🔒 Tudo fica guardado só neste telemóvel. Cada conta tem a sua palavra-passe e só vê o que escreveu.",
                 style = MaterialTheme.typography.bodySmall,
@@ -299,6 +316,19 @@ fun AuthScreen(db: Db, onLoggedIn: (User) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    toDelete?.let { acc ->
+        DeleteAccountDialog(
+            db, acc.id, accountName = acc.name,
+            onDeleted = {
+                if (username.equals(acc.username, ignoreCase = true)) { username = ""; password = "" }
+                toDelete = null
+                accounts = db.allUsers()
+                if (accounts.isEmpty()) registering = true
+            },
+            onDismiss = { toDelete = null },
+        )
     }
 }
 
@@ -781,14 +811,17 @@ fun ChangePasswordDialog(db: Db, userId: Long, onDone: () -> Unit, onDismiss: ()
 }
 
 @Composable
-fun DeleteAccountDialog(db: Db, userId: Long, onDeleted: () -> Unit, onDismiss: () -> Unit) {
+fun DeleteAccountDialog(
+    db: Db, userId: Long, accountName: String? = null,
+    onDeleted: () -> Unit, onDismiss: () -> Unit,
+) {
     var pass by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Apagar conta?") },
+        title = { Text(if (accountName != null) "Eliminar a conta de $accountName?" else "Apagar conta?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("A conta e todas as entradas vão ser apagadas para sempre. Confirma com a tua palavra-passe.")

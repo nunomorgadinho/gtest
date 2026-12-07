@@ -9,7 +9,7 @@ App Android para escreveres coisas sobre ti, com contas protegidas por palavra-p
 
 ## O que faz
 
-- **Contas**: criar conta (nome, utilizador, palavra-passe), entrar, terminar sessão, mudar palavra-passe e apagar a conta. Várias pessoas podem ter conta no mesmo telemóvel e cada uma só vê o que escreveu.
+- **Contas**: criar conta (nome, utilizador, palavra-passe), entrar, terminar sessão, mudar palavra-passe e apagar a conta. No ecrã de entrada, o ✕ ao lado de cada conta guardada elimina-a (pede a palavra-passe dessa conta). Várias pessoas podem ter conta no mesmo telemóvel e cada uma só vê o que escreveu.
 - **Escrever**: entradas por tema (Eu sou, Eu sinto, Eu gosto, Eu sonho, Eu lembro, Eu agradeço), com humor em emoji, título opcional e favoritas.
 - **Encontrar**: pesquisa por texto e filtros por tema ou favoritas.
 - **Perfil**: frase "Eu sou…", estatísticas (entradas, palavras, dias a escrever) e gráfico dos temas.
