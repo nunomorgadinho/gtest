@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Faísca, assistente de IA</title>
-<meta name="claude:search" content="Uma aplicação de chat com uma assistente de inteligência artificial chamada Faísca, em português de Portugal. Escreve-se uma pergunta e a resposta aparece em tempo real, com várias conversas guardadas numa barra lateral e modos como escritor, programador ou tradutor. Visual branco e preto com destaques vermelhão, semelhante a um chatbot.">
+<meta name="claude:search" content="Uma aplicação de chat com uma assistente de inteligência artificial chamada Faísca, em português de Portugal. Escreve-se uma pergunta e a resposta aparece em tempo real, com várias conversas guardadas numa barra lateral e modos como escritor, programador ou tradutor. Visual branco e preto com destaques vermelhão, semelhante a um chatbot, com respostas curtas e bem-humoradas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -131,6 +131,7 @@ const MODES=[
  {id:"trad",name:"Tradutor",sys:"És a Faísca em modo tradutor. Traduz com fidelidade e naturalidade. Se o texto estiver em português, traduz para inglês; caso contrário, traduz para português de Portugal (pt-PT). Indica nuances relevantes numa nota curta no fim."},
  {id:"prof",name:"Explicador",sys:"És a Faísca em modo explicador paciente. Explica conceitos passo a passo em português de Portugal (pt-PT), com exemplos do dia a dia e uma pergunta de verificação no fim."}
 ];
+const STYLE="Estilo obrigatório: respostas curtas (1 a 3 frases, ou uma lista breve), salvo se o utilizador pedir explicitamente mais detalhe ou se for código. Tem sentido de humor: uma piada leve, um trocadilho ou um comentário espirituoso quando fizer sentido, sem nunca sacrificar a utilidade nem ser ofensiva.";
 const SUGS=[
  ["Planeia uma viagem","de 3 dias ao Porto com orçamento baixo"],
  ["Escreve um email","a pedir uma reunião a um cliente novo"],
@@ -178,7 +179,7 @@ function renderThread(){
  $("title").textContent=c?c.title:"Nova conversa";
  $("mode").value=c?c.mode:$("mode").value;
  if(!c||!c.msgs.length){
-  $("thread").innerHTML=`<div class="hello"><svg><use href="#spark"/></svg><h2>Olá, em que posso ajudar?</h2><p>Sou a Faísca, uma assistente de IA. Escolhe um modo lá em cima ou começa por uma destas ideias.</p><div class="sugs">${SUGS.map((s,i)=>`<button type="button" data-sug="${i}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></button>`).join("")}</div></div>`;
+  $("thread").innerHTML=`<div class="hello"><svg><use href="#spark"/></svg><h2>Olá, em que posso ajudar?</h2><p>Sou a Faísca: respostas curtas, piadas de borla. Escolhe um modo lá em cima ou começa por uma destas ideias.</p><div class="sugs">${SUGS.map((s,i)=>`<button type="button" data-sug="${i}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></button>`).join("")}</div></div>`;
   return;
  }
  $("thread").innerHTML=c.msgs.map((m,i)=>m.role==="user"
@@ -203,7 +204,7 @@ async function ask(c){
  if(!sample){out.content="A IA não está disponível nesta vista. Abre a página no claude.ai para conversar com a Faísca.";out.err=true;save();renderAll();return}
  const mode=MODES.find(m=>m.id===c.mode)||MODES[0];
  const hist=c.msgs.filter(m=>m!==out&&!m.err).slice(-30).map(m=>({role:m.role,content:m.content}));
- hist[0]={role:"user",content:"[Instruções de sistema]\n"+mode.sys+"\n\n[Mensagem]\n"+hist[0].content};
+ hist[0]={role:"user",content:"[Instruções de sistema]\n"+mode.sys+"\n"+STYLE+"\n\n[Mensagem]\n"+hist[0].content};
  busy=new AbortController();updateSend();
  const node=()=>$("thread").querySelector(`.msg.ai[data-i="${c.msgs.indexOf(out)}"] .body`);
  try{
