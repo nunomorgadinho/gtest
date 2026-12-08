@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faísca, assistente de IA</title>
+<meta name="claude:search" content="Uma aplicação de chat com uma assistente de inteligência artificial chamada Faísca, em português de Portugal. Escreve-se uma pergunta e a resposta aparece em tempo real, com várias conversas guardadas numa barra lateral e modos como escritor, programador ou tradutor. Visual branco e preto com destaques vermelhão, semelhante a um chatbot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directa, calorosa, uma ferramenta de trabalho sem ruído.
+   IDEA: um caderno de conversas; a faísca vermelhão é a IA a pensar.
+   PICTURE: o próprio chat, a ocupar o ecrã, com uma faísca grande no estado vazio.
+   COLOUR and TYPE: branco, preto, vermelhão #ff4a1c; Sofia Sans Condensed 800 + Instrument Sans.
+   LAYOUT: barra lateral de conversas à esquerda, chat ao centro, compositor fixo em baixo; em telemóvel a barra vira gaveta. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--side:light-dark(#f4f2f0,#1b1512);--ink:light-dark(#111,#f3ece8);--mut:light-dark(#6a625d,#a99d96);--line:light-dark(#e4dfdb,#2e2622);--acc:#ff4a1c;--accInk:light-dark(#c2300c,#ff7a55);--me:light-dark(#111,#f3ece8);--meInk:light-dark(#fff,#120d0b);--code:light-dark(#f4f2f0,#1f1916)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);height:100dvh}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px;gap:12px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;font:800 30px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.5px}
+.brand svg{width:30px;height:30px;flex:none}
+.new{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}
+.new:hover{filter:brightness(1.05)}
+.search{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px;padding:0 6px}
+.item{display:flex;align-items:center;gap:4px;border-radius:8px}
+.item.on{background:var(--bg);box-shadow:0 0 0 1px var(--line)}
+.item button.t{flex:1;text-align:left;border:0;background:none;padding:10px;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item button.x{border:0;background:none;width:36px;height:36px;border-radius:6px;color:var(--mut);opacity:0}
+.item:hover button.x,.item.on button.x,.item button.x:focus-visible{opacity:1}
+.item button.x:hover{color:var(--accInk);background:var(--side)}
+.empty-list{color:var(--mut);font-size:14px;padding:8px 4px}
+.foot{font-size:13px;color:var(--mut)}
+main{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px clamp(12px,3vw,28px);border-bottom:1px solid var(--line);min-height:60px}
+.menu{display:none;border:1px solid var(--line);background:none;border-radius:8px;width:44px;height:44px}
+header h1{font:800 22px/1.1 "Sofia Sans Condensed",sans-serif;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label.mode{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px}
+.scrollbox{flex:1;overflow-y:auto}
+.thread{max-width:780px;margin:0 auto;padding:24px clamp(14px,3vw,28px) 40px;display:flex;flex-direction:column;gap:22px}
+.msg{display:flex;gap:12px;align-items:flex-start}
+.msg.me{justify-content:flex-end}
+.msg.me .bub{background:var(--me);color:var(--meInk);border-radius:18px 18px 4px 18px;padding:10px 16px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.av{width:30px;height:30px;flex:none;margin-top:2px}
+.ai .body{flex:1;overflow-wrap:anywhere}
+.ai .body p{margin:0 0 .7em}.ai .body p:last-child{margin-bottom:0}
+.ai .body ul,.ai .body ol{margin:0 0 .7em;padding-left:1.3em}
+.ai .body h3{font:700 19px/1.2 "Sofia Sans Condensed",sans-serif;margin:.8em 0 .3em}
+.ai .body code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:14px}
+.ai .body pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:0 0 .7em}
+.ai .body pre code{background:none;padding:0;font-size:14px}
+.ai.err .body{color:var(--accInk)}
+.tools{display:flex;gap:6px;margin-top:6px}
+.tools button{border:0;background:none;color:var(--mut);font-size:13px;padding:6px 8px;border-radius:6px;min-height:32px}
+.tools button:hover{background:var(--side);color:var(--ink)}
+.think{display:inline-flex;gap:5px;padding-top:10px}
+.think i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:b 1s infinite ease-in-out}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.hello{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding-top:clamp(20px,8vh,80px)}
+.hello svg{width:clamp(96px,18vw,150px);height:auto}
+.hello h2{font:800 clamp(32px,6vw,52px)/1.05 "Sofia Sans Condensed",sans-serif;margin:0;text-wrap:balance}
+.hello p{margin:0;color:var(--mut);max-width:46ch}
+.sugs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:640px;margin-top:10px}
+.sugs button{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:64px}
+.sugs button:hover{border-color:var(--acc)}
+.sugs b{display:block;font-weight:600}.sugs span{color:var(--mut);font-size:14px}
+.composer{padding:10px clamp(12px,3vw,28px) max(14px,env(safe-area-inset-bottom))}
+.box{max-width:780px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 14px;background:var(--bg);box-shadow:0 6px 24px -14px rgba(0,0,0,.35)}
+.box:focus-within{border-color:var(--acc)}
+textarea{flex:1;border:0;background:none;resize:none;outline:none;font-size:16px;line-height:1.5;max-height:200px;padding:8px 0}
+.send{width:44px;height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;flex:none;display:grid;place-items:center}
+.send:disabled{opacity:.35;cursor:default}
+.send.stop{background:var(--ink);color:var(--bg)}
+.note{max-width:780px;margin:6px auto 0;font-size:13px;color:var(--mut);text-align:center}
+.scrim{display:none}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:5;transform:translateX(-102%);transition:transform .2s}
+ .app.open aside{transform:none}
+ .app.open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:4}
+ .menu{display:grid;place-items:center}
+ label.mode span{display:none}
+ .sugs{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.think i{animation:none;opacity:.8}aside{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="spark" viewBox="0 0 64 64"><path d="M32 2c2 15 7 25 30 30C39 37 34 47 32 62 30 47 25 37 2 32 25 27 30 17 32 2Z" fill="#ff4a1c"/><path d="M32 14c1 9 5 15 18 18-13 3-17 9-18 18-1-9-5-15-18-18 13-3 17-9 18-18Z" fill="#ffb199" opacity=".55"/></symbol>
+</defs></svg>
+<div class="app" id="app">
+ <aside>
+  <div class="brand"><svg><use href="#spark"/></svg>Faísca</div>
+  <button class="new" id="newBtn"><span aria-hidden="true">+</span> Nova conversa</button>
+  <input class="search" id="q" type="search" placeholder="Procurar conversas" aria-label="Procurar conversas">
+  <div class="list" id="list"></div>
+  <div class="foot">As conversas ficam guardadas só neste navegador.</div>
+ </aside>
+ <div class="scrim" id="scrim"></div>
+ <main>
+  <header>
+   <button class="menu" id="menu" aria-label="Abrir conversas"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <h1 id="title">Nova conversa</h1>
+   <label class="mode"><span>Modo</span><select id="mode"></select></label>
+  </header>
+  <div class="scrollbox" id="scroll"><div class="thread" id="thread" aria-live="polite"></div></div>
+  <form class="composer" id="form">
+   <div class="box">
+    <textarea id="input" rows="1" placeholder="Escreve uma mensagem à Faísca…" aria-label="Mensagem"></textarea>
+    <button class="send" id="send" type="submit" aria-label="Enviar" disabled><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   </div>
+   <div class="note" id="note">Enter envia, Shift+Enter muda de linha. A IA pode errar: confirma o que for importante.</div>
+  </form>
+ </main>
+</div>
+<script>
+{
+const MODES=[
+ {id:"geral",name:"Assistente geral",sys:"És a Faísca, uma assistente de IA simpática, clara e útil. Responde sempre em português de Portugal (pt-PT), nunca em português do Brasil. Sê concisa, usa listas quando ajudam, e admite quando não sabes algo."},
+ {id:"escritor",name:"Escritor criativo",sys:"És a Faísca em modo escritor criativo. Escreves textos originais, vivos e bem ritmados em português de Portugal (pt-PT). Propõe títulos, variações de tom e ideias inesperadas."},
+ {id:"dev",name:"Programador",sys:"És a Faísca em modo programador sénior. Respondes em português de Portugal (pt-PT), com código correto em blocos ``` com a linguagem indicada, explicações curtas e boas práticas."},
+ {id:"trad",name:"Tradutor",sys:"És a Faísca em modo tradutor. Traduz com fidelidade e naturalidade. Se o texto estiver em português, traduz para inglês; caso contrário, traduz para português de Portugal (pt-PT). Indica nuances relevantes numa nota curta no fim."},
+ {id:"prof",name:"Explicador",sys:"És a Faísca em modo explicador paciente. Explica conceitos passo a passo em português de Portugal (pt-PT), com exemplos do dia a dia e uma pergunta de verificação no fim."}
+];
+const SUGS=[
+ ["Planeia uma viagem","de 3 dias ao Porto com orçamento baixo"],
+ ["Escreve um email","a pedir uma reunião a um cliente novo"],
+ ["Explica-me","como funciona a inteligência artificial, de forma simples"],
+ ["Dá-me ideias","de jantar rápido com o que há no frigorífico"]
+];
+const KEY="faisca.chats.v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let chats=[],cur=null,sample=null,busy=null,filter="";
+try{chats=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){chats=[]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(chats))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sparkSvg='<svg class="av" aria-hidden="true"><use href="#spark"/></svg>';
+
+function md(src){
+ const parts=String(src).split(/```/);
+ return parts.map((p,i)=>{
+  if(i%2){const nl=p.indexOf("\n");const code=nl>-1&&/^[\w+#.-]*$/.test(p.slice(0,nl).trim())?p.slice(nl+1):p;return "<pre><code>"+esc(code.replace(/\n$/,""))+"</code></pre>"}
+  const inl=t=>esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>");
+  let out="",list=null;
+  const close=()=>{if(list){out+="</"+list+">";list=null}};
+  for(const block of p.split(/\n{2,}/)){
+   if(!block.trim())continue;
+   for(const line of block.split("\n")){
+    let m;
+    if(m=line.match(/^\s*[-*•]\s+(.*)/)){if(list!=="ul"){close();out+="<ul>";list="ul"}out+="<li>"+inl(m[1])+"</li>"}
+    else if(m=line.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=="ol"){close();out+="<ol>";list="ol"}out+="<li>"+inl(m[1])+"</li>"}
+    else if(m=line.match(/^#{1,6}\s+(.*)/)){close();out+="<h3>"+inl(m[1])+"</h3>"}
+    else if(line.trim()){close();out+="<p>"+inl(line)+"</p>"}
+   }
+   close();
+  }
+  return out;
+ }).join("");
+}
+
+function getChat(){return chats.find(c=>c.id===cur)||null}
+function renderList(){
+ const items=chats.filter(c=>!filter||(c.title+" "+c.msgs.map(m=>m.content).join(" ")).toLowerCase().includes(filter));
+ $("list").innerHTML=items.length?items.map(c=>`<div class="item${c.id===cur?" on":""}"><button class="t" data-open="${esc(c.id)}">${esc(c.title)}</button><button class="x" data-del="${esc(c.id)}" aria-label="Apagar conversa">✕</button></div>`).join(""):`<div class="empty-list">${filter?"Nenhuma conversa encontrada.":"Ainda não há conversas."}</div>`;
+}
+function renderThread(){
+ const c=getChat();
+ $("title").textContent=c?c.title:"Nova conversa";
+ $("mode").value=c?c.mode:$("mode").value;
+ if(!c||!c.msgs.length){
+  $("thread").innerHTML=`<div class="hello"><svg><use href="#spark"/></svg><h2>Olá, em que posso ajudar?</h2><p>Sou a Faísca, uma assistente de IA. Escolhe um modo lá em cima ou começa por uma destas ideias.</p><div class="sugs">${SUGS.map((s,i)=>`<button type="button" data-sug="${i}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></button>`).join("")}</div></div>`;
+  return;
+ }
+ $("thread").innerHTML=c.msgs.map((m,i)=>m.role==="user"
+  ?`<div class="msg me"><div class="bub">${esc(m.content)}</div></div>`
+  :`<div class="msg ai${m.err?" err":""}" data-i="${i}">${sparkSvg}<div><div class="body">${m.content?md(m.content):'<span class="think"><i></i><i></i><i></i></span>'}</div>${m.content&&!busy?`<div class="tools"><button type="button" data-copy="${i}">Copiar</button>${i===c.msgs.length-1?'<button type="button" data-retry>Gerar de novo</button>':""}</div>`:""}</div></div>`).join("");
+}
+const toBottom=()=>{const s=$("scroll");s.scrollTop=s.scrollHeight};
+function renderAll(){renderList();renderThread();toBottom();updateSend()}
+function updateSend(){
+ const b=$("send");
+ if(busy){b.disabled=false;b.classList.add("stop");b.setAttribute("aria-label","Parar");b.innerHTML='<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>'}
+ else{b.classList.remove("stop");b.setAttribute("aria-label","Enviar");b.innerHTML='<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';b.disabled=!$("input").value.trim()}
+}
+function grow(){const t=$("input");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,200)+"px"}
+
+async function ask(c){
+ if(!sample){
+  sample=await Promise.race([window.claude?claude.use("sample"):null,new Promise(r=>setTimeout(()=>r(null),15000))]).catch(()=>null);
+ }
+ const out={role:"assistant",content:""};
+ c.msgs.push(out);renderAll();
+ if(!sample){out.content="A IA não está disponível nesta vista. Abre a página no claude.ai para conversar com a Faísca.";out.err=true;save();renderAll();return}
+ const mode=MODES.find(m=>m.id===c.mode)||MODES[0];
+ const hist=c.msgs.filter(m=>m!==out&&!m.err).slice(-30).map(m=>({role:m.role,content:m.content}));
+ hist[0]={role:"user",content:"[Instruções de sistema]\n"+mode.sys+"\n\n[Mensagem]\n"+hist[0].content};
+ busy=new AbortController();updateSend();
+ const node=()=>$("thread").querySelector(`.msg.ai[data-i="${c.msgs.indexOf(out)}"] .body`);
+ try{
+  const r=await sample(hist,{signal:busy.signal,cache:false,onText:({text})=>{out.content=text;const n=node();if(n&&cur===c.id){const near=$("scroll").scrollHeight-$("scroll").scrollTop-$("scroll").clientHeight<120;n.innerHTML=md(text);if(near)toBottom()}}});
+  out.content=r.text||out.content;
+  if(r.truncated)out.content+="\n\n*(resposta cortada por ser demasiado longa)*";
+ }catch(e){
+  if(e&&e.name==="AbortError"||busy&&busy.signal.aborted){out.content=(out.content||"")+"\n\n*(parado)*"}
+  else{out.content=(e&&e.text)||"";out.content+=(out.content?"\n\n":"")+(e&&e.code==="rate_limited"?"Demasiados pedidos seguidos. Espera um pouco e tenta de novo.":e&&e.code==="not_granted"?"Sem permissão para usar a IA nesta página.":"Ocorreu um erro: "+((e&&e.message)||"desconhecido"));out.err=true}
+ }
+ busy=null;c.updated=Date.now();save();renderAll();
+}
+
+async function titleFor(c,text){c.title=text.replace(/\s+/g," ").trim().slice(0,48)||"Conversa";}
+
+function send(text){
+ text=text.trim();if(!text||busy)return;
+ let c=getChat();
+ if(!c){c={id:uid(),title:"",mode:$("mode").value,msgs:[],updated:Date.now()};chats.unshift(c);cur=c.id;titleFor(c,text)}
+ c.msgs.push({role:"user",content:text});
+ chats=[c,...chats.filter(x=>x!==c)];
+ $("input").value="";grow();save();
+ ask(c);
+}
+
+$("mode").innerHTML=MODES.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+$("form").addEventListener("submit",e=>{e.preventDefault();if(busy){busy.abort();return}send($("input").value)});
+$("input").addEventListener("input",()=>{grow();updateSend()});
+$("input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busy)send($("input").value)}});
+$("newBtn").addEventListener("click",()=>{if(busy)busy.abort();cur=null;$("app").classList.remove("open");renderAll();$("input").focus()});
+$("q").addEventListener("input",e=>{filter=e.target.value.toLowerCase().trim();renderList()});
+$("menu").addEventListener("click",()=>$("app").classList.add("open"));
+$("scrim").addEventListener("click",()=>$("app").classList.remove("open"));
+$("mode").addEventListener("change",e=>{const c=getChat();if(c){c.mode=e.target.value;save()}});
+$("list").addEventListener("click",e=>{
+ const o=e.target.closest("[data-open]"),d=e.target.closest("[data-del]");
+ if(d){const id=d.dataset.del;if(busy&&id===cur)busy.abort();chats=chats.filter(c=>c.id!==id);if(cur===id)cur=null;save();renderAll();return}
+ if(o){if(busy)busy.abort();cur=o.dataset.open;$("app").classList.remove("open");renderAll()}
+});
+$("thread").addEventListener("click",e=>{
+ const s=e.target.closest("[data-sug]");if(s){const g=SUGS[+s.dataset.sug];send(g[0]+" "+g[1]);return}
+ const cp=e.target.closest("[data-copy]");
+ if(cp){const m=getChat().msgs[+cp.dataset.copy];navigator.clipboard.writeText(m.content).then(()=>{cp.textContent="Copiado";setTimeout(()=>cp.textContent="Copiar",1500)}).catch(()=>{cp.textContent="Não deu para copiar"});return}
+ if(e.target.closest("[data-retry]")){const c=getChat();c.msgs.pop();ask(c)}
+});
+cur=chats[0]?chats[0].id:null;
+renderAll();
+}
+</script>
+</body>
+</html>
