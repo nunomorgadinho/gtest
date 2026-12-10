@@ -44,7 +44,40 @@
   nav hr{border:0;border-top:1px solid var(--line);margin:10px 0}
   nav h4{margin:8px 12px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
   main{flex:1;min-width:0;padding:14px 22px 60px}
-  @media (max-width:820px){nav{display:none} main{padding:10px}}
+  .tabs,#searchBtn{display:none}
+  @media (max-width:820px){
+    nav{display:none}
+    main{padding:10px 12px calc(80px + env(safe-area-inset-bottom))}
+    header{padding:6px 10px;gap:6px}
+    .logo{font-size:17px}
+    #searchBtn{display:grid;margin-left:auto}
+    .search{display:none;position:absolute;left:0;right:0;top:0;height:100%;padding:6px 10px;background:var(--bg);z-index:2;max-width:none;align-items:center}
+    header.searching .search{display:flex}
+    header .search .closeS{display:grid}
+    .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+    .me{padding:2px;border:0;background:transparent}
+    .me span:not(.av){display:none}
+    .tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(16,16,20,.97);border-top:1px solid var(--line);
+      padding:4px 4px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+    .tabs button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;color:var(--mut);min-height:52px}
+    .tabs button b{font-size:20px;font-weight:400;line-height:1.1}
+    .tabs button.on{color:var(--fg)}
+    .tabs button.on b{transform:scale(1.1)}
+    .grid{grid-template-columns:1fr;gap:18px}
+    .card .thumb{margin:0 -12px;border-radius:0}
+    .bar h2{font-size:18px}
+    .chip{padding:8px 12px}
+    .newbanner{top:58px}
+    .watch{gap:14px}
+    .player{margin:-10px -12px 0;width:calc(100% + 24px);border-radius:0}
+    .wtitle{font-size:17px}
+    .wrow .btn{padding:8px 12px}
+    .side .thumb{width:150px;margin:0}
+    .acc{width:100px}.acc .av{width:64px;height:64px;font-size:24px}
+    .pk h1{font-size:24px}
+    .cont{font-size:16px}
+  }
+  .search .closeS{display:none;border:0;background:transparent;font-size:20px;width:40px;place-items:center}
 
   .chips{display:flex;gap:8px;overflow:auto;padding-bottom:10px;scrollbar-width:none}
   .chip{white-space:nowrap;border:0;background:var(--bg3);padding:6px 12px;border-radius:8px}
@@ -158,9 +191,11 @@
 <header>
   <div class="logo" id="home"><i>▶</i>Mirante</div>
   <form class="search" id="sform">
+    <button type="button" class="closeS" id="closeS" aria-label="Fechar pesquisa">←</button>
     <input id="q" placeholder="Pesquisar em todos os canais do mundo" autocomplete="off">
     <button aria-label="Pesquisar">🔍</button>
   </form>
+  <button class="iconbtn" id="searchBtn" title="Pesquisar">🔍</button>
   <button class="iconbtn" id="keyBtn" title="Chave da API">⚙️</button>
   <button class="me" id="meBtn" title="Mudar de conta"></button>
 </header>
@@ -180,6 +215,14 @@
     <div id="subList"></div>
   </nav>
   <main id="main"></main>
+</div>
+
+<div class="tabs" id="tabs">
+  <button data-v="now" class="on"><b>⚡</b>Agora</button>
+  <button data-v="live"><b>🔴</b>Direto</button>
+  <button data-v="top"><b>🔥</b>Em alta</button>
+  <button data-v="subs"><b>📺</b>Subscrições</button>
+  <button data-v="lib"><b>📚</b>Biblioteca</button>
 </div>
 
 <dialog id="keyDlg">
@@ -350,7 +393,7 @@ function decode(s){ const t=document.createElement('textarea'); t.innerHTML=s; r
 function renderMe(){ const a=cur(); $('#meBtn').innerHTML = a ? `${avatar(a,30)}<span>${esc(a.name)}</span>` : 'Entrar'; }
 function renderSubList(){
   const a=cur(); const subs = a? Object.entries(a.subs):[];
-  $('#subList').innerHTML = subs.length ? subs.map(([id,n])=>`<button data-ch="${id}">📡 ${esc(n)}</button>`).join('')
+  $('#subList').innerHTML = subs.length ? subs.map(([id,n])=>`<button data-ch="${esc(id)}">📡 ${esc(n)}</button>`).join('')
     : '<div class="sub" style="padding:4px 12px">Ainda sem subscrições</div>';
 }
 function card(v, small){
@@ -380,7 +423,9 @@ async function go(v, isBack){
   if(!isBack && view && $('#main').innerHTML && JSON.stringify(view)!==JSON.stringify(v)) back.push(view);
   if(back.length>50) back.shift();
   view = v; clearInterval(feedTimer); window.scrollTo(0,0);
-  document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===v.v));
+  const tabOf = {hist:'lib',likes:'lib'}[v.v]||v.v;
+  document.querySelectorAll('nav [data-v],.tabs [data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===(b.closest('.tabs')?tabOf:v.v)));
+  $('header').classList.remove('searching');
   const M = $('#main');
   const a = cur();
   try{
@@ -431,6 +476,16 @@ async function go(v, isBack){
           (list.length? grid(list) : '<div class="empty">Ainda não há nada aqui.</div>');
         if(list.length) $('#clr').onclick=()=>{ if(confirm('Limpar tudo?')){ a[v.v==='hist'?'hist':'likes']=[]; save(); rerender(); } };
         break; }
+      case 'lib': {
+        const subs = Object.entries(a.subs);
+        const row = (t,list,k)=>`<div class="bar"><h2>${t}</h2>${list.length>4?`<button class="btn" onclick="go({v:'${k}'})">Ver tudo</button>`:''}</div>`+
+          (list.length?grid(list.slice(0,4)):'<p class="sub">Ainda não há nada aqui.</p>');
+        M.innerHTML = `<div class="bar" style="gap:12px">${avatar(a,48)}<div><h2>${esc(a.name)}</h2>
+            <span class="sub">${subs.length} subscrições</span></div><button class="btn" onclick="openPicker()">Mudar de conta</button></div>`+
+          row('Histórico',a.hist,'hist')+row('Gostos',a.likes,'likes')+
+          `<div class="bar"><h2>Subscrições</h2></div>`+(subs.length?`<div class="chips" style="flex-wrap:wrap">${subs.map(([id,n])=>`<button class="chip" data-ch="${esc(id)}">${esc(n)}</button>`).join('')}</div>`:'<p class="sub">Sem subscrições.</p>')+
+          `<div class="bar"><h2>Definições</h2></div><button class="btn" onclick="openKey()">⚙️ Chave da API</button>`;
+        break; }
       case 'watch': await renderWatch(v.id); break;
     }
   }catch(e){ M.innerHTML = (['now','live','top','search'].includes(v.v)?chips():'') + errBox(e); }
@@ -438,6 +493,7 @@ async function go(v, isBack){
 function rerender(){ go(view, true); }
 /* Ligações à app Android: botão voltar e regresso ao ecrã */
 window.appBack = ()=>{
+  if($('header').classList.contains('searching')){ $('header').classList.remove('searching'); return true; }
   if(pickerOpen()){ if(cur()){ closePicker(); return true; } return false; }
   if($('#keyDlg').open){ $('#keyDlg').close(); return true; }
   if(back.length){ go(back.pop(), true); return true; }
@@ -492,11 +548,13 @@ document.body.addEventListener('click', e=>{
   if(rg){ region = rg.dataset.rg; LS.set('region',region); return rerender(); }
   const c = e.target.closest('.card');
   if(c) return go({v:'watch', id:c.dataset.id});
-  const n = e.target.closest('nav [data-v]');
+  const n = e.target.closest('nav [data-v],.tabs [data-v]');
   if(n) return go({v:n.dataset.v});
 });
 $('#home').onclick = ()=>go({v:'now'});
 $('#meBtn').onclick = openPicker;
+$('#searchBtn').onclick = ()=>{ $('header').classList.add('searching'); $('#q').focus(); };
+$('#closeS').onclick = ()=>$('header').classList.remove('searching');
 $('#sform').onsubmit = e=>{ e.preventDefault(); const q=$('#q').value.trim(); if(q) go({v:'search', q}); };
 
 function openKey(){ $('#keyIn').value=apiKey; $('#keyDlg').showModal(); }
