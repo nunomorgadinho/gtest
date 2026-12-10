@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirante · vídeos do mundo, agora</title>
+<meta name="theme-color" content="#101014">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#101014; --bg2:#18181f; --bg3:#23232c; --line:#2e2e3a;
+    --fg:#f2f2f5; --mut:#a0a0ae; --acc:#3ddc97; --acc2:#2bb37a; --warn:#ffb347;
+    --r:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+    padding:8px 16px;background:rgba(16,16,20,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:-.3px;cursor:pointer;user-select:none}
+  .logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+    background:conic-gradient(from 200deg,var(--acc),#3da5dc,var(--acc));color:#101014;font-style:normal;font-size:14px}
+  .search{flex:1;display:flex;max-width:620px;margin:0 auto}
+  .search input{flex:1;min-width:0;padding:9px 14px;border:1px solid var(--line);border-right:0;border-radius:20px 0 0 20px;background:var(--bg)}
+  .search input:focus{outline:none;border-color:var(--acc)}
+  .search button{padding:0 18px;border:1px solid var(--line);border-radius:0 20px 20px 0;background:var(--bg3)}
+  .iconbtn{border:0;background:transparent;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+  .iconbtn:hover{background:var(--bg3)}
+  .me{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg2);border-radius:22px;padding:3px 12px 3px 3px}
+  .me:hover{border-color:var(--acc)}
+  .av{display:inline-grid;place-items:center;border-radius:50%;font-weight:700;color:#101014;flex:none}
+
+  /* Layout */
+  .wrap{display:flex}
+  nav{width:210px;flex:none;padding:10px;position:sticky;top:55px;height:calc(100vh - 55px);overflow:auto;border-right:1px solid var(--line)}
+  nav button{display:flex;gap:14px;align-items:center;width:100%;padding:9px 12px;border:0;background:transparent;border-radius:10px;text-align:left}
+  nav button:hover{background:var(--bg3)}
+  nav button.on{background:var(--bg3);font-weight:600}
+  nav hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+  nav h4{margin:8px 12px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  main{flex:1;min-width:0;padding:14px 22px 60px}
+  @media (max-width:820px){nav{display:none} main{padding:10px}}
+
+  .chips{display:flex;gap:8px;overflow:auto;padding-bottom:10px;scrollbar-width:none}
+  .chip{white-space:nowrap;border:0;background:var(--bg3);padding:6px 12px;border-radius:8px}
+  .chip.on{background:var(--fg);color:var(--bg);font-weight:600}
+  .bar{display:flex;align-items:center;gap:10px;margin:6px 0 14px;color:var(--mut);flex-wrap:wrap}
+  .bar h2{margin:0;color:var(--fg);font-size:20px}
+  .live{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-weight:600}
+  .live:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);animation:p 1.4s infinite}
+  @keyframes p{50%{opacity:.25}}
+  .btn{border:1px solid var(--line);background:var(--bg3);padding:7px 14px;border-radius:18px}
+  .btn:hover{border-color:var(--acc)}
+  .btn.pri{background:var(--acc);color:#101014;border-color:var(--acc);font-weight:700}
+  .btn.pri:hover{background:var(--acc2)}
+
+  .newbanner{position:sticky;top:64px;z-index:5;margin:0 auto 12px;display:none;width:max-content}
+
+  /* Grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px 16px}
+  .card{cursor:pointer}
+  .thumb{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:var(--bg3)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+  .card:hover .thumb img{transform:scale(1.03)}
+  .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.82);padding:1px 5px;border-radius:4px;font-size:12px;font-weight:600}
+  .dur.lv{background:#d33}
+  .meta{display:flex;gap:10px;margin-top:10px}
+  .meta h3{margin:0 0 3px;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sub{color:var(--mut);font-size:13px}
+  .sub a{text-decoration:none}
+  .sub a:hover{color:var(--fg)}
+  .fresh{color:var(--acc);font-weight:600}
+
+  .empty{padding:60px 20px;text-align:center;color:var(--mut)}
+  .empty h3{color:var(--fg)}
+  .skel{aspect-ratio:16/9;border-radius:var(--r);background:linear-gradient(90deg,var(--bg2),var(--bg3),var(--bg2));background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+
+  /* Watch */
+  .watch{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px}
+  @media (max-width:1100px){.watch{grid-template-columns:1fr}}
+  .player{aspect-ratio:16/9;width:100%;border:0;border-radius:var(--r);background:#000}
+  .wtitle{font-size:20px;margin:12px 0 8px}
+  .wrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .wrow .grow{flex:1}
+  .desc{background:var(--bg2);border-radius:var(--r);padding:12px;margin-top:12px;white-space:pre-wrap;max-height:120px;overflow:hidden;cursor:pointer}
+  .desc.open{max-height:none}
+  .side .card{display:flex;gap:8px;margin-bottom:10px}
+  .side .thumb{width:168px;flex:none;border-radius:8px}
+  .side .meta{margin:0}
+  .side h3{font-size:14px}
+  .on-sub{background:var(--bg3)!important;color:var(--fg)!important;border-color:var(--line)!important}
+  .liked{color:var(--acc);border-color:var(--acc)}
+
+  /* Account picker overlay */
+  #picker{position:fixed;inset:0;z-index:100;display:none;place-items:center;
+    background:radial-gradient(circle at 50% 20%,#1d2a24 0,#0b0b0e 70%);padding:20px}
+  #picker.show{display:grid;animation:fi .18s ease-out}
+  @keyframes fi{from{opacity:0;transform:scale(.98)}}
+  .pk{width:min(760px,100%);text-align:center}
+  .pk h1{font-size:28px;margin:10px 0 4px}
+  .pk p{color:var(--mut);margin:0 0 22px}
+  .cont{display:inline-flex;align-items:center;gap:12px;font-size:17px;padding:12px 26px 12px 12px;border-radius:40px;margin-bottom:26px}
+  .accs{display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
+  .acc{position:relative;width:128px;border:2px solid transparent;background:transparent;border-radius:16px;padding:14px 6px;transition:.15s}
+  .acc:hover,.acc:focus{border-color:var(--acc);background:rgba(255,255,255,.04);outline:none;transform:translateY(-2px)}
+  .acc .av{width:78px;height:78px;font-size:30px;margin-bottom:8px}
+  .acc .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acc .k{position:absolute;top:6px;left:8px;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+  .acc .x{position:absolute;top:4px;right:6px;display:none;border:0;background:var(--bg3);border-radius:50%;width:22px;height:22px;font-size:12px}
+  .managing .acc .x{display:block}
+  .acc.add .av{background:var(--bg3);color:var(--fg);border:2px dashed var(--line)}
+  .pkfoot{margin-top:26px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;color:var(--mut)}
+  .addform{display:none;margin-top:18px;gap:8px;justify-content:center;flex-wrap:wrap}
+  .addform.show{display:flex}
+  .addform input{padding:10px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg2);min-width:220px}
+  .colors{display:flex;gap:6px;align-items:center}
+  .colors button{width:26px;height:26px;border-radius:50%;border:2px solid transparent}
+  .colors button.on{border-color:var(--fg)}
+  .switch{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+
+  /* Modal */
+  dialog{background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:16px;max-width:560px;width:calc(100% - 30px)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+  dialog ol{padding-left:20px;color:var(--mut)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;z-index:200;display:none}
+</style>
+</head>
+<body>
+
+<!-- ============ ESCOLHA DE CONTA ============ -->
+<div id="picker" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+  <div class="pk">
+    <div class="logo" style="justify-content:center"><i>▶</i>Mirante</div>
+    <h1 id="pkTitle">Quem está a ver?</h1>
+    <p>Escolhe a conta. Atalho: tecla <b>Enter</b> continua com a última, <b>1–9</b> escolhe diretamente.</p>
+    <div id="pkCont"></div>
+    <div class="accs" id="accs"></div>
+    <div class="addform" id="addform">
+      <input id="newName" maxlength="24" placeholder="Nome da nova conta" autocomplete="off">
+      <div class="colors" id="colors"></div>
+      <button class="btn pri" id="addOk">Criar e entrar</button>
+    </div>
+    <div class="pkfoot">
+      <button class="btn" id="manage">Gerir contas</button>
+      <label class="switch"><input type="checkbox" id="askAlways"> Perguntar sempre que abro a app</label>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CABEÇALHO ============ -->
+<header>
+  <div class="logo" id="home"><i>▶</i>Mirante</div>
+  <form class="search" id="sform">
+    <input id="q" placeholder="Pesquisar em todos os canais do mundo" autocomplete="off">
+    <button aria-label="Pesquisar">🔍</button>
+  </form>
+  <button class="iconbtn" id="keyBtn" title="Chave da API">⚙️</button>
+  <button class="me" id="meBtn" title="Mudar de conta"></button>
+</header>
+
+<div class="wrap">
+  <nav id="nav">
+    <button data-v="now" class="on">⚡ Agora no mundo</button>
+    <button data-v="live">🔴 Em direto</button>
+    <button data-v="top">🔥 Em alta</button>
+    <hr>
+    <h4>A tua conta</h4>
+    <button data-v="subs">📺 Subscrições</button>
+    <button data-v="hist">🕘 Histórico</button>
+    <button data-v="likes">👍 Gostos</button>
+    <hr>
+    <h4>Subscrições</h4>
+    <div id="subList"></div>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="keyDlg">
+  <h3 style="margin-top:0">Ligar aos vídeos reais</h3>
+  <p>Os vídeos vêm em tempo real da YouTube Data API (canais do mundo inteiro), e são reproduzidos com o leitor oficial incorporado. Precisas de uma chave gratuita:</p>
+  <ol>
+    <li>Abre console.cloud.google.com e cria um projeto.</li>
+    <li>Ativa a <b>YouTube Data API v3</b>.</li>
+    <li>Em <i>Credenciais</i>, cria uma <b>Chave de API</b> e cola-a aqui.</li>
+  </ol>
+  <input id="keyIn" placeholder="AIza..." autocomplete="off">
+  <p class="sub">A chave fica guardada apenas neste navegador.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn" id="keyCancel">Cancelar</button>
+    <button class="btn pri" id="keySave">Guardar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== Estado e armazenamento ===================== */
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('mir.'+k); return v==null ? d : JSON.parse(v);}catch{ return d; } },
+  set(k, v){ localStorage.setItem('mir.'+k, JSON.stringify(v)); }
+};
+const COLORS = ['#3ddc97','#3da5dc','#ff8a65','#ffd54f','#ba68c8','#f06292','#4dd0e1','#aed581'];
+const REGIONS = [['','🌍 Mundo'],['PT','🇵🇹 Portugal'],['BR','🇧🇷 Brasil'],['US','🇺🇸 EUA'],['GB','🇬🇧 Reino Unido'],
+  ['ES','🇪🇸 Espanha'],['FR','🇫🇷 França'],['DE','🇩🇪 Alemanha'],['IT','🇮🇹 Itália'],['JP','🇯🇵 Japão'],
+  ['KR','🇰🇷 Coreia'],['IN','🇮🇳 Índia'],['MX','🇲🇽 México'],['AO','🇦🇴 Angola'],['MZ','🇲🇿 Moçambique'],['NG','🇳🇬 Nigéria']];
+
+let accounts = LS.get('accounts', []);          // [{id,name,color,subs:{},hist:[],likes:[]}]
+let currentId = LS.get('current', null);
+let askAlways = LS.get('askAlways', true);
+let apiKey = LS.get('key', '');
+let region = LS.get('region', '');
+let view = {v:'now'};
+let feedTimer = null, lastTopId = null;
+
+const cur = () => accounts.find(a => a.id === currentId);
+const save = () => { LS.set('accounts', accounts); LS.set('current', currentId); };
+
+/* ===================== Escolha de conta ===================== */
+let managing = false, newColor = COLORS[0];
+
+function initials(n){ return n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase() || '?'; }
+function avatar(a, size){ return `<span class="av" style="width:${size}px;height:${size}px;font-size:${size*.4}px;background:${a.color}">${esc(initials(a.name))}</span>`; }
+
+function openPicker(){
+  // a última usada aparece primeiro, para escolher num clique
+  accounts.sort((a,b)=>(b.used||0)-(a.used||0));
+  const last = accounts[0];
+  $('#pkCont').innerHTML = last
+    ? `<button class="btn pri cont" id="contBtn">${avatar(last,40)} Continuar como ${esc(last.name)} ↵</button>` : '';
+  $('#accs').innerHTML = accounts.map((a,i)=>`
+      <button class="acc" data-id="${a.id}">
+        ${i<9?`<span class="k">${i+1}</span>`:''}
+        <span class="x" data-del="${a.id}" title="Remover">✕</span>
+        ${avatar(a,78)}<div class="nm">${esc(a.name)}</div>
+      </button>`).join('') +
+    `<button class="acc add" id="addAcc"><span class="av" style="width:78px;height:78px;font-size:34px">+</span><div class="nm">Adicionar</div></button>`;
+  $('#picker').classList.toggle('managing', managing);
+  $('#askAlways').checked = askAlways;
+  $('#colors').innerHTML = COLORS.map(c=>`<button data-c="${c}" style="background:${c}" class="${c===newColor?'on':''}"></button>`).join('');
+  $('#addform').classList.toggle('show', accounts.length===0);
+  $('#picker').classList.add('show');
+  (accounts.length ? ($('#contBtn')) : $('#newName')).focus();
+}
+function closePicker(){ $('#picker').classList.remove('show'); managing=false; }
+function pickerOpen(){ return $('#picker').classList.contains('show'); }
+
+function choose(id){
+  const a = accounts.find(x=>x.id===id); if(!a) return;
+  const changed = currentId !== id;
+  currentId = id; a.used = Date.now(); save();
+  closePicker(); renderMe(); renderSubList();
+  toast(`Olá, ${a.name}!`);
+  if(!$('#main').innerHTML) go({v:'now'});
+  else if(changed) go(['subs','hist','likes'].includes(view.v) ? view : (view.v==='watch' ? view : {v:'now'}));
+}
+function addAccount(){
+  const name = $('#newName').value.trim(); if(!name) return $('#newName').focus();
+  const a = {id:'a'+Date.now().toString(36), name, color:newColor, subs:{}, hist:[], likes:[], used:Date.now()};
+  accounts.push(a); $('#newName').value=''; choose(a.id);
+}
+
+$('#accs').addEventListener('click', e=>{
+  const del = e.target.closest('[data-del]');
+  if(del){ e.stopPropagation();
+    const a = accounts.find(x=>x.id===del.dataset.del);
+    if(confirm(`Remover a conta "${a.name}" e o seu histórico?`)){
+      accounts = accounts.filter(x=>x!==a); if(currentId===a.id) currentId=null; save(); openPicker(); }
+    return; }
+  if(e.target.closest('#addAcc')){ $('#addform').classList.add('show'); $('#newName').focus(); return; }
+  const b = e.target.closest('.acc'); if(b && !managing) choose(b.dataset.id);
+});
+$('#pkCont').addEventListener('click', ()=> accounts[0] && choose(accounts[0].id));
+$('#colors').addEventListener('click', e=>{ const c=e.target.dataset.c; if(c){ newColor=c; openPicker(); $('#addform').classList.add('show'); $('#newName').focus(); }});
+$('#addOk').onclick = addAccount;
+$('#newName').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); addAccount(); }});
+$('#manage').onclick = ()=>{ managing=!managing; $('#manage').textContent = managing?'Concluído':'Gerir contas'; $('#picker').classList.toggle('managing',managing); };
+$('#askAlways').onchange = e=>{ askAlways=e.target.checked; LS.set('askAlways',askAlways); };
+document.addEventListener('keydown', e=>{
+  if(!pickerOpen() || e.target.tagName==='INPUT') return;
+  if(e.key==='Enter' && accounts[0] && document.activeElement.tagName!=='BUTTON'){ e.preventDefault(); choose(accounts[0].id); }
+  const n = parseInt(e.key,10); if(n>=1 && n<=9 && accounts[n-1]) choose(accounts[n-1].id);
+  if(e.key==='Escape' && cur()) closePicker();
+});
+
+/* Pede a conta SEMPRE que a app é aberta ou volta a ficar visível */
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){ hiddenAt = Date.now(); pausePlayer(); }
+  else if(askAlways && hiddenAt) openPicker();
+});
+window.addEventListener('pageshow', e=>{ if(e.persisted && askAlways) openPicker(); });
+
+/* ===================== API (vídeos reais) ===================== */
+const API = 'https://www.googleapis.com/youtube/v3/';
+async function yt(path, params){
+  if(!apiKey) throw new Error('NOKEY');
+  const u = new URL(API+path);
+  Object.entries({...params, key:apiKey}).forEach(([k,v])=> v!==''&&v!=null && u.searchParams.set(k,v));
+  const r = await fetch(u); const j = await r.json();
+  if(j.error) throw new Error(j.error.message || 'Erro da API');
+  return j;
+}
+// junta duração, visualizações e estado de direto
+async function enrich(ids){
+  if(!ids.length) return {};
+  const j = await yt('videos',{part:'contentDetails,statistics,snippet,liveStreamingDetails', id:ids.join(','), maxResults:50});
+  const m={}; j.items.forEach(v=>m[v.id]=v); return m;
+}
+function toVideo(id, s, extra){
+  const e = extra||{};
+  return { id, title:s.title, ch:s.channelTitle, chId:s.channelId, at:s.publishedAt,
+    th:(s.thumbnails.high||s.thumbnails.medium||s.thumbnails.default).url,
+    dur:e.contentDetails?.duration, views:e.statistics?.viewCount, likes:e.statistics?.likeCount,
+    live: (e.snippet?.liveBroadcastContent||s.liveBroadcastContent)==='live', desc:e.snippet?.description||s.description||'' };
+}
+async function searchVideos(params){
+  const j = await yt('search',{part:'snippet', type:'video', maxResults:24, regionCode:region, ...params});
+  const ids = j.items.map(i=>i.id.videoId).filter(Boolean);
+  const ex = await enrich(ids);
+  return j.items.filter(i=>i.id.videoId).map(i=>toVideo(i.id.videoId, i.snippet, ex[i.id.videoId]));
+}
+async function popular(){
+  const j = await yt('videos',{part:'snippet,contentDetails,statistics', chart:'mostPopular', maxResults:24, regionCode:region||'US'});
+  return j.items.map(v=>toVideo(v.id, v.snippet, v));
+}
+
+/* ===================== Formatação ===================== */
+function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ago(iso){
+  const s = (Date.now()-new Date(iso))/1000;
+  if(s<60) return 'agora mesmo';
+  const u=[[31536000,'ano','anos'],[2592000,'mês','meses'],[604800,'semana','semanas'],[86400,'dia','dias'],[3600,'hora','horas'],[60,'minuto','minutos']];
+  for(const [n,a,b] of u){ const k=Math.floor(s/n); if(k>=1) return `há ${k} ${k>1?b:a}`; }
+}
+function dur(d){ if(!d) return ''; const m=d.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); if(!m) return '';
+  const [h,mi,s]=[+m[1]||0,+m[2]||0,+m[3]||0]; const p=x=>String(x).padStart(2,'0');
+  return h?`${h}:${p(mi)}:${p(s)}`:`${mi}:${p(s)}`; }
+function num(n){ if(n==null) return ''; n=+n; return n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' mM':n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M':n>=1e3?Math.round(n/1e3)+' mil':String(n); }
+function decode(s){ const t=document.createElement('textarea'); t.innerHTML=s; return t.value; }
+
+/* ===================== Render ===================== */
+function renderMe(){ const a=cur(); $('#meBtn').innerHTML = a ? `${avatar(a,30)}<span>${esc(a.name)}</span>` : 'Entrar'; }
+function renderSubList(){
+  const a=cur(); const subs = a? Object.entries(a.subs):[];
+  $('#subList').innerHTML = subs.length ? subs.map(([id,n])=>`<button data-ch="${id}">📡 ${esc(n)}</button>`).join('')
+    : '<div class="sub" style="padding:4px 12px">Ainda sem subscrições</div>';
+}
+function card(v, small){
+  const d = v.live ? '<span class="dur lv">● DIRETO</span>' : (v.dur?`<span class="dur">${dur(v.dur)}</span>`:'');
+  const fresh = (Date.now()-new Date(v.at)) < 3600e3;
+  return `<div class="card" data-id="${v.id}">
+    <div class="thumb"><img loading="lazy" src="${esc(v.th)}" alt="">${d}</div>
+    <div class="meta"><div>
+      <h3>${esc(decode(v.title))}</h3>
+      <div class="sub"><a href="#" data-ch="${esc(v.chId)}" data-chn="${esc(decode(v.ch))}">${esc(decode(v.ch))}</a></div>
+      <div class="sub">${v.views?num(v.views)+' visualizações · ':''}<span class="${fresh?'fresh':''}">${ago(v.at)}</span></div>
+    </div></div></div>`;
+}
+let cache = {};
+function grid(list){ list.forEach(v=>cache[v.id]=v); return `<div class="grid">${list.map(v=>card(v)).join('')}</div>`; }
+function skeleton(){ return `<div class="grid">${Array(12).fill('<div><div class="skel"></div></div>').join('')}</div>`; }
+function chips(){ return `<div class="chips">${REGIONS.map(([c,n])=>`<button class="chip ${c===region?'on':''}" data-rg="${c}">${n}</button>`).join('')}</div>`; }
+function noKey(){
+  return `<div class="empty"><h3>Falta ligar aos vídeos reais</h3>
+  <p>Para veres os vídeos publicados agora mesmo pelos canais de todo o mundo, adiciona uma chave gratuita da YouTube Data API.</p>
+  <button class="btn pri" onclick="openKey()">Adicionar chave</button></div>`;
+}
+function errBox(e){ return e.message==='NOKEY' ? noKey() : `<div class="empty"><h3>Não foi possível carregar</h3><p>${esc(e.message)}</p><button class="btn" onclick="rerender()">Tentar de novo</button></div>`; }
+
+async function go(v){
+  view = v; clearInterval(feedTimer); window.scrollTo(0,0);
+  document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===v.v));
+  const M = $('#main');
+  const a = cur();
+  try{
+    switch(v.v){
+      case 'now': {
+        M.innerHTML = chips()+`<div class="bar"><h2>Agora no mundo</h2><span class="live">a atualizar</span>
+          <button class="btn" onclick="rerender()">↻ Atualizar</button></div>
+          <button class="btn pri newbanner" id="nb" onclick="rerender()">↑ Novos vídeos</button>`+skeleton();
+        const since = new Date(Date.now()-3*3600e3).toISOString();
+        const list = await searchVideos({order:'date', publishedAfter:since});
+        M.querySelector('.grid').outerHTML = list.length?grid(list):'<div class="empty">Sem vídeos novos nas últimas horas nesta região.</div>';
+        lastTopId = list[0]?.id;
+        // verifica vídeos novos a cada 5 min (poupa a quota diária da API)
+        feedTimer = setInterval(async()=>{
+          if(document.hidden || view.v!=='now') return;
+          try{ const n = await searchVideos({order:'date', publishedAfter:new Date(Date.now()-600e3).toISOString(), maxResults:5});
+               if(n[0] && n[0].id!==lastTopId) $('#nb').style.display='block'; }catch{}
+        }, 300000);
+        break; }
+      case 'live':
+        M.innerHTML = chips()+`<div class="bar"><h2>Em direto agora</h2><span class="live">ao vivo</span></div>`+skeleton();
+        M.querySelector('.grid').outerHTML = grid(await searchVideos({eventType:'live', order:'viewCount'})); break;
+      case 'top':
+        M.innerHTML = chips()+`<div class="bar"><h2>Em alta ${region?'':'(EUA, escolhe um país)'}</h2></div>`+skeleton();
+        M.querySelector('.grid').outerHTML = grid(await popular()); break;
+      case 'search':
+        M.innerHTML = chips()+`<div class="bar"><h2>Resultados para “${esc(v.q)}”</h2>
+          <button class="btn" onclick="go({v:'search',q:view.q,order:'date'})">Mais recentes</button>
+          <button class="btn" onclick="go({v:'search',q:view.q,order:'relevance'})">Relevância</button></div>`+skeleton();
+        M.querySelector('.grid').outerHTML = grid(await searchVideos({q:v.q, order:v.order||'relevance'})); break;
+      case 'channel': {
+        const subbed = a && a.subs[v.id];
+        M.innerHTML = `<div class="bar"><h2>${esc(v.name||'Canal')}</h2>
+          <button class="btn ${subbed?'on-sub':'pri'}" id="subBtn">${subbed?'Subscrito ✓':'Subscrever'}</button></div>`+skeleton();
+        $('#subBtn').onclick = ()=>toggleSub(v.id, v.name);
+        M.querySelector('.grid').outerHTML = grid(await searchVideos({channelId:v.id, order:'date', regionCode:''})); break; }
+      case 'subs': {
+        const ids = Object.keys(a.subs);
+        if(!ids.length){ M.innerHTML = `<div class="empty"><h3>Sem subscrições, ${esc(a.name)}</h3><p>Subscreve canais para veres aqui os vídeos deles assim que são publicados.</p></div>`; break; }
+        M.innerHTML = `<div class="bar"><h2>Subscrições de ${esc(a.name)}</h2></div>`+skeleton();
+        const all = (await Promise.all(ids.slice(0,8).map(id=>searchVideos({channelId:id, order:'date', maxResults:6, regionCode:''})))).flat();
+        all.sort((x,y)=>new Date(y.at)-new Date(x.at));
+        M.querySelector('.grid').outerHTML = grid(all); break; }
+      case 'hist': case 'likes': {
+        const list = v.v==='hist'? a.hist : a.likes;
+        M.innerHTML = `<div class="bar"><h2>${v.v==='hist'?'Histórico':'Gostos'} de ${esc(a.name)}</h2>
+          ${list.length?`<button class="btn" id="clr">Limpar</button>`:''}</div>` +
+          (list.length? grid(list) : '<div class="empty">Ainda não há nada aqui.</div>');
+        if(list.length) $('#clr').onclick=()=>{ if(confirm('Limpar tudo?')){ a[v.v==='hist'?'hist':'likes']=[]; save(); rerender(); } };
+        break; }
+      case 'watch': await renderWatch(v.id); break;
+    }
+  }catch(e){ M.innerHTML = (['now','live','top','search'].includes(v.v)?chips():'') + errBox(e); }
+}
+function rerender(){ go(view); }
+
+async function renderWatch(id){
+  const a = cur(); const M = $('#main');
+  let v = cache[id];
+  M.innerHTML = `<div class="watch"><div>
+     <iframe class="player" id="player" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&enablejsapi=1"
+       allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+     <div id="winfo"></div></div><div class="side" id="side">${'<div class="skel" style="margin-bottom:10px"></div>'.repeat(4)}</div></div>`;
+  if(!v || !v.desc){ try{ const ex=await enrich([id]); const e=ex[id]; if(e) v = toVideo(id, e.snippet, e); }catch{} }
+  if(!v){ $('#winfo').innerHTML='<p class="sub">Informação indisponível.</p>'; return; }
+  cache[id]=v;
+  // histórico por conta
+  a.hist = [v, ...a.hist.filter(x=>x.id!==id)].slice(0,200); save();
+  const liked = a.likes.some(x=>x.id===id), subbed = !!a.subs[v.chId];
+  $('#winfo').innerHTML = `<h1 class="wtitle">${esc(decode(v.title))}</h1>
+    <div class="wrow"><div class="grow"><a href="#" data-ch="${esc(v.chId)}" data-chn="${esc(decode(v.ch))}"><b>${esc(decode(v.ch))}</b></a>
+      <div class="sub">${v.views?num(v.views)+' visualizações · ':''}${ago(v.at)}</div></div>
+      <button class="btn ${subbed?'on-sub':'pri'}" id="subBtn">${subbed?'Subscrito ✓':'Subscrever'}</button>
+      <button class="btn ${liked?'liked':''}" id="likeBtn">👍 ${v.likes?num(v.likes):'Gosto'}</button>
+      <button class="btn" id="shareBtn">↗ Partilhar</button></div>
+    <div class="desc" id="desc">${esc(v.desc||'Sem descrição.')}</div>`;
+  $('#subBtn').onclick = ()=>toggleSub(v.chId, decode(v.ch));
+  $('#likeBtn').onclick = ()=>{ const i=a.likes.findIndex(x=>x.id===id); i>=0?a.likes.splice(i,1):a.likes.unshift(v); save(); renderWatch(id); };
+  $('#shareBtn').onclick = ()=>{ navigator.clipboard?.writeText('https://youtu.be/'+id); toast('Link copiado'); };
+  $('#desc').onclick = e=>e.currentTarget.classList.toggle('open');
+  try{
+    const rel = (await searchVideos({channelId:v.chId, order:'date', maxResults:12, regionCode:''})).filter(x=>x.id!==id);
+    rel.forEach(x=>cache[x.id]=x);
+    $('#side').innerHTML = '<h3 style="margin-top:0">Mais deste canal</h3>'+rel.map(x=>card(x,true)).join('');
+  }catch(e){ $('#side').innerHTML=''; }
+}
+function pausePlayer(){ const p=$('#player'); p?.contentWindow?.postMessage('{"event":"command","func":"pauseVideo","args":""}','*'); }
+
+function toggleSub(chId, name){
+  const a=cur(); if(a.subs[chId]) delete a.subs[chId]; else a.subs[chId]=name; save(); renderSubList();
+  toast(a.subs[chId]?`Subscreveste ${name}`:`Subscrição removida`);
+  const b=$('#subBtn'); if(b){ const s=!!a.subs[chId]; b.className='btn '+(s?'on-sub':'pri'); b.textContent=s?'Subscrito ✓':'Subscrever'; }
+}
+
+/* ===================== Eventos gerais ===================== */
+document.body.addEventListener('click', e=>{
+  const ch = e.target.closest('[data-ch]');
+  if(ch){ e.preventDefault(); e.stopPropagation(); return go({v:'channel', id:ch.dataset.ch, name:ch.dataset.chn||ch.textContent.replace('📡','').trim()}); }
+  const rg = e.target.closest('[data-rg]');
+  if(rg){ region = rg.dataset.rg; LS.set('region',region); return rerender(); }
+  const c = e.target.closest('.card');
+  if(c) return go({v:'watch', id:c.dataset.id});
+  const n = e.target.closest('nav [data-v]');
+  if(n) return go({v:n.dataset.v});
+});
+$('#home').onclick = ()=>go({v:'now'});
+$('#meBtn').onclick = openPicker;
+$('#sform').onsubmit = e=>{ e.preventDefault(); const q=$('#q').value.trim(); if(q) go({v:'search', q}); };
+
+function openKey(){ $('#keyIn').value=apiKey; $('#keyDlg').showModal(); }
+$('#keyBtn').onclick = openKey;
+$('#keyCancel').onclick = ()=>$('#keyDlg').close();
+$('#keySave').onclick = ()=>{ apiKey=$('#keyIn').value.trim(); LS.set('key',apiKey); $('#keyDlg').close(); rerender(); };
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',1800); }
+
+/* ===================== Arranque ===================== */
+renderMe(); renderSubList();
+// ao abrir: escolhe a conta primeiro (ou cria a primeira)
+if(askAlways || !cur()) openPicker(); else go({v:'now'});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

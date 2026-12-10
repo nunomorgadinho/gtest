@@ -1,0 +1,10 @@
+{
+  "name": "Mirante",
+  "short_name": "Mirante",
+  "description": "Vídeos de canais de todo o mundo, publicados agora, com escolha de conta ao abrir.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
