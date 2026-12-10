@@ -26,9 +26,38 @@ final class Apps
             $out[$id] = [
                 'id' => $id, 'label' => $label, 'url' => $url,
                 'php' => self::phpVersion($id), 'type' => $type, 'updated' => time(),
+                'auto' => !isset($cfg['labels'][$id]),
             ];
         }
-        return $out;
+        return self::uniqueLabels($out);
+    }
+
+    /**
+     * Vários WordPress podem partilhar o domínio (por exemplo em caminhos diferentes).
+     * O nome tem de ser único, porque o painel do cliente identifica cada site por ele:
+     * acrescenta o caminho do URL e, se ainda repetir, o id da app.
+     */
+    public static function uniqueLabels(array $apps): array
+    {
+        $count = array_count_values(array_column($apps, 'label'));
+        foreach ($apps as $id => &$a) {
+            if ($a['auto'] && $count[$a['label']] > 1) {
+                $path = trim((string) parse_url((string) $a['url'], PHP_URL_PATH), '/');
+                if ($path !== '') {
+                    $a['label'] .= '/' . $path;
+                }
+            }
+        }
+        unset($a);
+        $count = array_count_values(array_column($apps, 'label'));
+        foreach ($apps as $id => &$a) {
+            if ($count[$a['label']] > 1) {
+                $a['label'] .= " ($id)";
+            }
+            unset($a['auto']);
+        }
+        unset($a);
+        return $apps;
     }
 
     /** Versão de PHP a partir do ficheiro do pool FPM (/etc/php/8.4/fpm/pool.d/<app>-84.conf). */

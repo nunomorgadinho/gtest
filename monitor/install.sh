@@ -84,14 +84,20 @@ add_cron collect.php "* * * * * /usr/bin/php $DEST/bin/collect.php >/dev/null 2>
 add_cron logs.php "*/5 * * * * nice -n 10 /usr/bin/php $DEST/bin/logs.php >/dev/null 2>&1" "Leitura dos logs (a cada 5 minutos)"
 add_cron wpscan.php "17 * * * * nice -n 15 ionice -c3 /usr/bin/php $DEST/bin/wpscan.php >/dev/null 2>&1" "Análise do WordPress (verifica de hora a hora; base de dados 1x/dia, uploads 1x/semana)"
 
+# Alguns servidores têm no php.ini da linha de comandos extensões que já não existem
+# (json.so) ou repetidas (redis). Os avisos são inofensivos; escondem-se só esses.
+phpq() {
+  /usr/bin/php "$@" 2> >(grep -vE '^PHP Warning:  (PHP Startup: Unable to load dynamic library|Module ".+" is already loaded)' >&2)
+}
+
 echo
 START=$(date -u +%Y-%m-%dT%H:%M:%S)
 echo "A testar o coletor…"
-/usr/bin/php "$DEST/bin/collect.php" --once --discover && echo "Coletor OK."
+phpq "$DEST/bin/collect.php" --once --discover && echo "Coletor OK."
 echo "A ler os logs pela primeira vez…"
-nice -n 10 /usr/bin/php "$DEST/bin/logs.php" --verbose | tail -3
+nice -n 10 bash -c "$(declare -f phpq); phpq \"$DEST/bin/logs.php\" --verbose" | tail -3
 echo "A analisar a base de dados e os ficheiros de cada WordPress…"
-nice -n 15 ionice -c3 /usr/bin/php "$DEST/bin/wpscan.php" --verbose --no-uploads || true
+nice -n 15 ionice -c3 bash -c "$(declare -f phpq); phpq \"$DEST/bin/wpscan.php\" --verbose --no-uploads" || true
 echo "(a composição dos uploads é analisada na próxima hora, em segundo plano)"
 # Só os erros desta instalação (o collect.log pode ter registos antigos).
 if [ -s "$DEST/data/collect.log" ]; then
@@ -100,7 +106,7 @@ fi
 
 echo
 echo "Sites encontrados:"
-/usr/bin/php -r '
+phpq -r '
   $db = new PDO("sqlite:'"$DEST"'/data/metrics.sqlite");
   foreach ($db->query("SELECT id, label, url, php, type FROM apps ORDER BY id") as $r)
     printf("  %-12s %-28s PHP %-4s %s\n", $r["id"], $r["label"], $r["php"] ?? "?", $r["url"] ?? "");'

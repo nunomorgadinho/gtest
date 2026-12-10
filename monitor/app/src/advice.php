@@ -229,7 +229,10 @@ final class Advice
     {
         $label = $app['label'];
         $base = ['app' => $id];
-        $staging = (bool) preg_match('/(^|\.)staging\.|^staging|stg\./i', $label . ' ' . ($app['url'] ?? ''));
+        // Cópias de teste: "staging" no nome ou só com o domínio temporário da Cloudways.
+        $host = (string) parse_url((string) ($app['url'] ?? ''), PHP_URL_HOST);
+        $staging = (bool) preg_match('~(^|[/.\s])(staging|stg)[.-]~i', $label . ' ' . ($app['url'] ?? ''))
+            || str_ends_with($host, '.cloudwaysapps.com');
         $share = $sv['app_cpu'][$id] ?? null;
         $wp = WpScan::latest($this->s, $id, 'wp');
         $db = $wp['db'] ?? [];
@@ -569,7 +572,7 @@ final class Advice
                 $this->add($base + [
                     'key' => 'site.staging.public', 'severity' => 'warn', 'impact' => 'médio', 'area' => 'Tráfego', 'effort' => 'baixo',
                     'title' => 'Site de testes aberto aos motores de busca',
-                    'simple' => "{$label} é uma cópia de testes, mas está aberta aos motores de busca e aos robôs. Gasta recursos sem necessidade e pode aparecer no Google como conteúdo duplicado.",
+                    'simple' => "{$label} parece ser uma cópia de testes, mas está aberta aos motores de busca e aos robôs. Gasta recursos sem necessidade e pode aparecer no Google como conteúdo duplicado.",
                     'tech' => 'blog_public = 1.',
                     'evidence' => ['Visível para motores de busca'],
                     'actions' => ['Em Definições > Leitura, ativar "Desencorajar os motores de busca".', 'Proteger o staging com password (HTTP auth) para que nem robôs nem visitantes lá cheguem.'],

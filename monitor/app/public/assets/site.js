@@ -213,7 +213,8 @@
     // Configuração
     const cfg = fs.config || {};
     const posts = db.posts || {};
-    const isStaging = /^staging\./i.test(d.app.label);
+    // Mesma regra do motor de recomendações: "staging" no nome ou só o domínio temporário da Cloudways.
+    const isStaging = /(^|[/.\s])(staging|stg)[.-]/i.test(`${d.app.label} ${d.app.url || ''}`) || /\.cloudwaysapps\.com(\/|$)/i.test(d.app.url || '');
     const conf = [];
     const add = (label, state, level, note) => conf.push(row(td(label), td(el('span', { class: 'state state-' + level }, state)), td(note || '', 'note')));
     add('Cache de objetos', fs.object_cache ? 'Ativa' : 'Não', fs.object_cache ? 'ok' : 'warn',
