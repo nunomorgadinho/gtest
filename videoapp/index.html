@@ -172,7 +172,7 @@
   <div class="pk">
     <div class="logo" style="justify-content:center"><i>▶</i>Mirante</div>
     <h1 id="pkTitle">Quem está a ver?</h1>
-    <p>Escolhe a conta. Atalho: tecla <b>Enter</b> continua com a última, <b>1–9</b> escolhe diretamente.</p>
+    <p id="pkHint">Escolhe a conta. Atalho: tecla <b>Enter</b> continua com a última, <b>1–9</b> escolhe diretamente.</p>
     <div id="pkCont"></div>
     <div class="accs" id="accs"></div>
     <div class="addform" id="addform">
@@ -272,25 +272,55 @@ let managing = false, newColor = COLORS[0];
 function initials(n){ return n.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase() || '?'; }
 function avatar(a, size){ return `<span class="av" style="width:${size}px;height:${size}px;font-size:${size*.4}px;background:${a.color}">${esc(initials(a.name))}</span>`; }
 
+/* ---- Contas Google (na app Android usa o seletor de contas do próprio telemóvel) ---- */
+const isApp = !!window.MiranteAndroid;
+let choosing = false;
+function chooseGoogle(){
+  if(!isApp || choosing) return;
+  choosing = true;
+  try{ MiranteAndroid.chooseGoogleAccount(); }catch{ choosing = false; }
+}
+function askAccount(){ openPicker(); chooseGoogle(); }
+function prettyName(email){
+  const n = email.split('@')[0].replace(/[._-]+/g,' ').replace(/\d+$/,'').trim() || email;
+  return n.replace(/\b\w/g, c=>c.toUpperCase());
+}
+window.onGoogleAccount = email=>{
+  choosing = false; hiddenAt = 0;
+  email = String(email||'').trim(); if(!email) return;
+  let a = accounts.find(x=>x.google && x.google.toLowerCase()===email.toLowerCase());
+  if(!a){
+    let h=0; for(const c of email) h=(h*31+c.charCodeAt(0))>>>0;
+    a = {id:'g'+Date.now().toString(36), name:prettyName(email), google:email, color:COLORS[h%COLORS.length], subs:{}, hist:[], likes:[]};
+    accounts.push(a);
+  }
+  choose(a.id);
+};
+window.onGoogleCancel = ()=>{ choosing = false; hiddenAt = 0; };
+
 function openPicker(){
   // a última usada aparece primeiro, para escolher num clique
   accounts.sort((a,b)=>(b.used||0)-(a.used||0));
   const last = accounts[0];
-  $('#pkCont').innerHTML = last
-    ? `<button class="btn pri cont" id="contBtn">${avatar(last,40)} Continuar como ${esc(last.name)} ↵</button>` : '';
+  $('#pkCont').innerHTML = (isApp
+    ? `<button class="btn pri cont" id="gBtn"><span class="av" style="width:40px;height:40px;font-size:20px;background:#fff">G</span> Escolher conta Google</button><br>` : '') +
+    (last && !isApp ? `<button class="btn pri cont" id="contBtn">${avatar(last,40)} Continuar como ${esc(last.name)} ↵</button>` : '');
   $('#accs').innerHTML = accounts.map((a,i)=>`
       <button class="acc" data-id="${a.id}">
         ${i<9?`<span class="k">${i+1}</span>`:''}
         <span class="x" data-del="${a.id}" title="Remover">✕</span>
-        ${avatar(a,78)}<div class="nm">${esc(a.name)}</div>
+        ${avatar(a,78)}<div class="nm">${esc(a.name)}</div>${a.google?`<div class="sub nm" style="font-size:11px">${esc(a.google)}</div>`:''}
       </button>`).join('') +
     `<button class="acc add" id="addAcc"><span class="av" style="width:78px;height:78px;font-size:34px">+</span><div class="nm">Adicionar</div></button>`;
   $('#picker').classList.toggle('managing', managing);
   $('#askAlways').checked = askAlways;
   $('#colors').innerHTML = COLORS.map(c=>`<button data-c="${c}" style="background:${c}" class="${c===newColor?'on':''}"></button>`).join('');
-  $('#addform').classList.toggle('show', accounts.length===0);
+  $('#addform').classList.toggle('show', accounts.length===0 && !isApp);
+  $('#pkTitle').textContent = isApp ? 'Escolhe a conta Google' : 'Quem está a ver?';
+  $('#pkHint').innerHTML = isApp ? 'Contas Google deste telemóvel. As que já usaste aparecem em baixo.'
+    : 'Escolhe a conta. Atalho: tecla <b>Enter</b> continua com a última, <b>1–9</b> escolhe diretamente.';
   $('#picker').classList.add('show');
-  (accounts.length ? ($('#contBtn')) : $('#newName')).focus();
+  ($('#gBtn') || $('#contBtn') || $('#newName')).focus();
 }
 function closePicker(){ $('#picker').classList.remove('show'); managing=false; }
 function pickerOpen(){ return $('#picker').classList.contains('show'); }
@@ -317,10 +347,13 @@ $('#accs').addEventListener('click', e=>{
     if(confirm(`Remover a conta "${a.name}" e o seu histórico?`)){
       accounts = accounts.filter(x=>x!==a); if(currentId===a.id) currentId=null; save(); openPicker(); }
     return; }
-  if(e.target.closest('#addAcc')){ $('#addform').classList.add('show'); $('#newName').focus(); return; }
+  if(e.target.closest('#addAcc')){ if(isApp) return chooseGoogle(); $('#addform').classList.add('show'); $('#newName').focus(); return; }
   const b = e.target.closest('.acc'); if(b && !managing) choose(b.dataset.id);
 });
-$('#pkCont').addEventListener('click', ()=> accounts[0] && choose(accounts[0].id));
+$('#pkCont').addEventListener('click', e=>{
+  if(e.target.closest('#gBtn')) return chooseGoogle();
+  if(e.target.closest('#contBtn') && accounts[0]) choose(accounts[0].id);
+});
 $('#colors').addEventListener('click', e=>{ const c=e.target.dataset.c; if(c){ newColor=c; openPicker(); $('#addform').classList.add('show'); $('#newName').focus(); }});
 $('#addOk').onclick = addAccount;
 $('#newName').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); addAccount(); }});
@@ -336,10 +369,11 @@ document.addEventListener('keydown', e=>{
 /* Pede a conta SEMPRE que a app é aberta ou volta a ficar visível */
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', ()=>{
+  if(choosing) return;   // o seletor de contas Google está aberto por cima
   if(document.hidden){ hiddenAt = Date.now(); pausePlayer(); }
-  else if(askAlways && hiddenAt) openPicker();
+  else if(askAlways && hiddenAt){ hiddenAt = 0; askAccount(); }
 });
-window.addEventListener('pageshow', e=>{ if(e.persisted && askAlways) openPicker(); });
+window.addEventListener('pageshow', e=>{ if(e.persisted && askAlways) askAccount(); });
 
 /* ===================== API (vídeos reais) ===================== */
 const API = 'https://www.googleapis.com/youtube/v3/';
@@ -481,7 +515,7 @@ async function go(v, isBack){
         const row = (t,list,k)=>`<div class="bar"><h2>${t}</h2>${list.length>4?`<button class="btn" onclick="go({v:'${k}'})">Ver tudo</button>`:''}</div>`+
           (list.length?grid(list.slice(0,4)):'<p class="sub">Ainda não há nada aqui.</p>');
         M.innerHTML = `<div class="bar" style="gap:12px">${avatar(a,48)}<div><h2>${esc(a.name)}</h2>
-            <span class="sub">${subs.length} subscrições</span></div><button class="btn" onclick="openPicker()">Mudar de conta</button></div>`+
+            <span class="sub">${subs.length} subscrições</span></div><button class="btn" onclick="askAccount()">Mudar de conta</button></div>`+
           row('Histórico',a.hist,'hist')+row('Gostos',a.likes,'likes')+
           `<div class="bar"><h2>Subscrições</h2></div>`+(subs.length?`<div class="chips" style="flex-wrap:wrap">${subs.map(([id,n])=>`<button class="chip" data-ch="${esc(id)}">${esc(n)}</button>`).join('')}</div>`:'<p class="sub">Sem subscrições.</p>')+
           `<div class="bar"><h2>Definições</h2></div><button class="btn" onclick="openKey()">⚙️ Chave da API</button>`;
@@ -499,8 +533,8 @@ window.appBack = ()=>{
   if(back.length){ go(back.pop(), true); return true; }
   return false;
 };
-window.appHidden = ()=>{ hiddenAt = Date.now(); pausePlayer(); };
-window.appShown = ()=>{ if(askAlways && hiddenAt) openPicker(); };
+window.appHidden = ()=>{ if(choosing) return; hiddenAt = Date.now(); pausePlayer(); };
+window.appShown = ()=>{ if(choosing) return; if(askAlways && hiddenAt){ hiddenAt = 0; askAccount(); } };
 
 async function renderWatch(id){
   const a = cur(); const M = $('#main');
@@ -552,7 +586,7 @@ document.body.addEventListener('click', e=>{
   if(n) return go({v:n.dataset.v});
 });
 $('#home').onclick = ()=>go({v:'now'});
-$('#meBtn').onclick = openPicker;
+$("#meBtn").onclick = askAccount;
 $('#searchBtn').onclick = ()=>{ $('header').classList.add('searching'); $('#q').focus(); };
 $('#closeS').onclick = ()=>$('header').classList.remove('searching');
 $('#sform').onsubmit = e=>{ e.preventDefault(); const q=$('#q').value.trim(); if(q) go({v:'search', q}); };
@@ -567,7 +601,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='blo
 /* ===================== Arranque ===================== */
 renderMe(); renderSubList();
 // ao abrir: escolhe a conta primeiro (ou cria a primeira)
-if(askAlways || !cur()) openPicker(); else go({v:'now'});
+if(askAlways || !cur()) askAccount(); else go({v:'now'});
 if('serviceWorker' in navigator && location.protocol.startsWith('http') && !/MiranteApp/.test(navigator.userAgent)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
