@@ -375,7 +375,10 @@ function noKey(){
 }
 function errBox(e){ return e.message==='NOKEY' ? noKey() : `<div class="empty"><h3>Não foi possível carregar</h3><p>${esc(e.message)}</p><button class="btn" onclick="rerender()">Tentar de novo</button></div>`; }
 
-async function go(v){
+const back = [];
+async function go(v, isBack){
+  if(!isBack && view && $('#main').innerHTML && JSON.stringify(view)!==JSON.stringify(v)) back.push(view);
+  if(back.length>50) back.shift();
   view = v; clearInterval(feedTimer); window.scrollTo(0,0);
   document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===v.v));
   const M = $('#main');
@@ -432,7 +435,16 @@ async function go(v){
     }
   }catch(e){ M.innerHTML = (['now','live','top','search'].includes(v.v)?chips():'') + errBox(e); }
 }
-function rerender(){ go(view); }
+function rerender(){ go(view, true); }
+/* Ligações à app Android: botão voltar e regresso ao ecrã */
+window.appBack = ()=>{
+  if(pickerOpen()){ if(cur()){ closePicker(); return true; } return false; }
+  if($('#keyDlg').open){ $('#keyDlg').close(); return true; }
+  if(back.length){ go(back.pop(), true); return true; }
+  return false;
+};
+window.appHidden = ()=>{ hiddenAt = Date.now(); pausePlayer(); };
+window.appShown = ()=>{ if(askAlways && hiddenAt) openPicker(); };
 
 async function renderWatch(id){
   const a = cur(); const M = $('#main');
@@ -498,7 +510,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.style.display='blo
 renderMe(); renderSubList();
 // ao abrir: escolhe a conta primeiro (ou cria a primeira)
 if(askAlways || !cur()) openPicker(); else go({v:'now'});
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http') && !/MiranteApp/.test(navigator.userAgent)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
