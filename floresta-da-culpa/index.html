@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Floresta da culpa</title>
-<meta name="claude:search" content="Jogo de dedução social no browser passado numa floresta escura, depois de um acidente de carro. Os sobreviventes fazem tarefas para sair dali, enquanto um amigo zangado tenta eliminá-los, desfazer tarefas e cometer crimes como incêndios e apagões. Há reuniões, acusações e votações, com personagens desenhados à mão e uma floresta noturna iluminada por lanternas.">
+<meta name="claude:search" content="Jogo de dedução social no browser passado numa floresta escura, depois de um acidente de carro. Os sobreviventes fazem tarefas (água, lenha, rádio, gruta, tenda, bagas e mais) para sair dali, enquanto um amigo zangado tenta eliminá-los, desfazer tarefas e cometer crimes como incêndios e apagões. Há reuniões, acusações e votações, com personagens desenhados à mão e uma floresta noturna iluminada por lanternas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,25 @@ aside{display:flex;flex-direction:column;gap:14px}
 .vote button.sel{outline:3px solid var(--fire)}
 .vote button.dead{text-decoration:line-through}
 .timer{color:var(--fire);font-weight:800}
+.seq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seq button{min-height:64px;font-size:26px;background:#2e5a3b}
+.seq button:disabled{background:#5fb36f;opacity:1;color:#0d1f17}
+#tBtn{display:none;min-height:36px;padding:4px 12px;font-size:15px}
+@media (orientation:landscape) and (max-height:560px){
+ body{overflow:hidden}
+ header{display:none}
+ main{display:block;padding:0}
+ .stage{border:0;border-radius:0;height:100vh;height:100dvh;display:flex;flex-direction:column}
+ .hud{padding:4px 10px;gap:6px 10px;flex-wrap:nowrap}
+ .hud .bar{flex:1 1 80px}
+ canvas{flex:1;height:auto;min-height:0}
+ .acts{position:absolute;right:8px;bottom:8px;display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);align-content:end;direction:rtl;gap:6px;background:none;border:0;padding:0;pointer-events:none}
+ .acts button{direction:ltr;pointer-events:auto;min-height:44px;padding:6px 12px;font-size:15px;box-shadow:0 2px 8px #0008}
+ aside{position:absolute;left:8px;top:52px;width:min(280px,45vw);max-height:calc(100dvh - 60px);overflow:auto;z-index:5;display:none}
+ aside.show{display:flex}
+ #tBtn{display:inline-block}
+ .mg{max-height:calc(100dvh - 60px);overflow:auto;top:calc(50% + 20px)}
+}
 .end h2{font:400 clamp(30px,5vw,44px)/1.1 "Rubik Dirt",sans-serif}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -82,6 +101,7 @@ aside{display:flex;flex-direction:column;gap:14px}
     <div class="bar" title="Tarefas da equipa"><i id="prog"></i></div>
     <span id="progT">0%</span>
     <span class="alert" id="alert"></span>
+    <button id="tBtn" aria-controls="side">Tarefas</button>
   </div>
   <canvas id="cv" aria-label="Mapa da floresta"></canvas>
   <div class="acts" id="acts"></div>
@@ -92,6 +112,7 @@ aside{display:flex;flex-direction:column;gap:14px}
     <div id="mgD"></div>
     <div class="bar"><i id="mgBar"></i></div>
     <button class="big f" id="mgB">Segura</button>
+    <div class="seq" id="mgS"></div>
   </div>
 
   <div class="ov on" id="intro">
@@ -133,7 +154,7 @@ aside{display:flex;flex-direction:column;gap:14px}
   </div>
 </section>
 
-<aside>
+<aside id="side">
   <div class="card"><h2 id="tH">As tuas tarefas</h2><ul id="tasks"></ul></div>
   <div class="card"><h2>Diário</h2><div class="log" id="log"></div></div>
   <div class="card keys">Desenhos e história originais. Seis amigos, um zangado. As tarefas de quem morre continuam a contar: os fantasmas também ajudam.</div>
@@ -154,7 +175,10 @@ const ST=[
  {id:'lago',n:'Lago',x:440,y:1000},
  {id:'ponte',n:'Ponte velha',x:1060,y:1090},
  {id:'radio',n:'Torre do rádio',x:1540,y:965},
- {id:'ger',n:'Gerador',x:1240,y:635}];
+ {id:'ger',n:'Gerador',x:1240,y:635},
+ {id:'gruta',n:'Gruta',x:150,y:650},
+ {id:'bagas',n:'Arbustos de bagas',x:1180,y:340},
+ {id:'tenda',n:'Tenda',x:1680,y:650}];
 const S={};ST.forEach(s=>S[s.id]=s);
 const TT=[
  {s:'poco',n:'Tirar água do poço',k:'hold'},
@@ -165,7 +189,19 @@ const TT=[
  {s:'ponte',n:'Pregar tábuas na ponte',k:'tap'},
  {s:'radio',n:'Reparar o rádio',k:'hold'},
  {s:'ger',n:'Abastecer o gerador',k:'hold'},
- {s:'lenha',n:'Apanhar lenha',k:'tap'}];
+ {s:'lenha',n:'Apanhar lenha',k:'tap'},
+ {s:'gruta',n:'Explorar a gruta com a lanterna',k:'hold'},
+ {s:'gruta',n:'Procurar pilhas na gruta',k:'tap'},
+ {s:'bagas',n:'Apanhar bagas',k:'tap'},
+ {s:'tenda',n:'Montar a tenda',k:'tap'},
+ {s:'tenda',n:'Secar a roupa molhada',k:'hold'},
+ {s:'carro',n:'Tirar as mochilas da bagageira',k:'hold'},
+ {s:'radio',n:'Ligar os fios do rádio',k:'seq'},
+ {s:'ger',n:'Ligar os fios do gerador',k:'seq'},
+ {s:'lago',n:'Escrever SOS com pedras',k:'seq'},
+ {s:'ponte',n:'Atar cordas à ponte',k:'hold'},
+ {s:'lenha',n:'Rachar lenha',k:'tap'},
+ {s:'cab',n:'Acender a lareira da cabana',k:'hold'}];
 const FR=[
  {n:'Tu',c:'#e4572e',sk:'#f1c27d',h:'#3b2416'},
  {n:'Inês',c:'#f3c623',sk:'#e0ac69',h:'#1a1a1a'},
@@ -176,7 +212,7 @@ const FR=[
 
 // world obstacles & trees (seeded)
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const O=[{x:900,y:592,r:38},{x:1460,y:225,r:68},{x:300,y:265,r:26},{x:1540,y:905,r:28},{x:1240,y:595,r:22},{x:880,y:208,r:26},{x:580,y:512,r:20},{x:250,y:1110,r:150}];
+const O=[{x:900,y:592,r:38},{x:1460,y:225,r:68},{x:300,y:265,r:26},{x:1540,y:905,r:28},{x:1240,y:595,r:22},{x:880,y:208,r:26},{x:580,y:512,r:20},{x:120,y:590,r:46},{x:1180,y:295,r:30},{x:1680,y:595,r:34},{x:250,y:1110,r:150}];
 const STREAM=[[640,1300],[880,1175],[1060,1090],[1300,1060],[1550,1085],[1800,1040]];
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 const TREES=[];
@@ -228,7 +264,7 @@ function newGame(role){
   G={phase:'play',t:0,role:ir,P:[],bodies:[],sab:null,cd:{kill:12,undo:10,sab:25,hide:0},horn:1,hornCd:0,log:[],meet:null,win:null};
   ids.forEach(i=>{
     const a=i/6*Math.PI*2,f=FR[i];
-    const pool=TT.map((t,k)=>k).sort(()=>Math.random()-.5).slice(0,4);
+    const pool=TT.map((t,k)=>k).sort(()=>Math.random()-.5).slice(0,6);
     G.P.push({id:i,n:f.n,c:f.c,sk:f.sk,h:f.h,x:900+Math.cos(a)*70,y:715+Math.sin(a)*40,alive:true,imp:i===impId,bot:i!==0,
       tasks:pool.map(t=>({t,done:false,undo:false})),f:1,an:0,wait:0,tgt:null,det:null,stT:0,sx:0,sy:0,sus:{},ls:{},claim:{},react:0,fix:null,bandage:i%2===0});
   });
@@ -329,9 +365,18 @@ function fixSab(pt,who){
 // ---------- minigame ----------
 let holding=false;
 function openMg(u){
-  if(!u)return;mg={...u,p:0};
-  $('mgT').textContent=u.n;$('mgD').textContent=u.k==='hold'?'Segura o botão (ou a barra de espaço) até encher.':'Clica 10 vezes, rápido!';
-  $('mgB').textContent=u.k==='hold'?'Segura':'Clica!';$('mgBar').style.width='0%';$('mg').classList.add('on');$('mgB').focus();
+  if(!u)return;mg={...u,p:0,nx:1};
+  $('mgT').textContent=u.n;$('mgD').textContent=u.k==='hold'?'Segura o botão (ou a barra de espaço) até encher.':u.k==='seq'?'Toca nos números por ordem: 1, 2, 3, 4. Se errares, recomeça.':'Clica 10 vezes, rápido!';
+  $('mgB').textContent=u.k==='hold'?'Segura':'Clica!';$('mgB').style.display=u.k==='seq'?'none':'';
+  const ns=[1,2,3,4].sort(()=>Math.random()-.5);
+  $('mgS').innerHTML=u.k==='seq'?ns.map(n=>`<button id="sq${n}">${n}</button>`).join(''):'';
+  ns.forEach(n=>{const b=$('sq'+n);if(b)b.onclick=()=>seqHit(n)});
+  $('mgBar').style.width='0%';$('mg').classList.add('on');(u.k==='seq'?$('sq'+ns[0]):$('mgB')).focus();
+}
+function seqHit(n){
+  if(!mg||mg.k!=='seq')return;
+  if(n===mg.nx){$('sq'+n).disabled=true;mg.nx++;mg.p=(mg.nx-1)/4;if(mg.nx>4)mgDone()}
+  else{mg.nx=1;mg.p=0;[1,2,3,4].forEach(i=>$('sq'+i).disabled=false);$('mgD').textContent='Ups, ordem errada! Começa outra vez no 1.'}
 }
 function closeMg(){mg=null;holding=false;$('mg').classList.remove('on')}
 function mgDone(){
@@ -341,7 +386,8 @@ function mgDone(){
   closeMg();drawTasks();checkWin();
 }
 $('mgX').onclick=closeMg;
-$('mgB').addEventListener('pointerdown',e=>{if(!mg)return;if(mg.k==='hold')holding=true;else{mg.p+=.1;if(mg.p>=.999)mgDone()}});
+$('tBtn').onclick=()=>$('side').classList.toggle('show');
+$('mgB').addEventListener('pointerdown',e=>{if(!mg||mg.k==='seq')return;if(mg.k==='hold')holding=true;else{mg.p+=.1;if(mg.p>=.999)mgDone()}});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('mgB').addEventListener(ev,()=>holding=false));
 
 // ---------- meeting ----------
@@ -460,7 +506,7 @@ function botCrew(p,dt){
   }
   if(p.wait>0){p.wait-=dt;p.an=0;if(p.wait<=0&&p.cur){p.cur.done=true;p.cur.undo=false;p.cur=null;drawTasks();checkWin()}return}
   const t=p.tasks.find(x=>!x.done);
-  if(t){const s=S[TT[t.t].s];if(step(p,s.x+(p.id%3-1)*14,s.y+8,p.alive?115:100,dt)){p.cur=t;p.wait=7+Math.random()*5}}
+  if(t){const s=S[TT[t.t].s];if(step(p,s.x+(p.id%3-1)*14,s.y+8,p.alive?115:100,dt)){p.cur=t;p.wait=6+Math.random()*4}}
   else{if(!p.tgt||step(p,p.tgt.x,p.tgt.y,120,dt)){const s=ST[Math.floor(Math.random()*ST.length)];p.tgt={x:s.x,y:s.y+10}}}
 }
 function botImp(p,dt){
@@ -540,10 +586,12 @@ function flame(x,y,s,t){
   cx.fillStyle='#ff6a1f';cx.beginPath();cx.moveTo(x-s*.7,y);cx.quadraticCurveTo(x-s*.8,y-s*1.2*f,x,y-s*1.9*f);cx.quadraticCurveTo(x+s*.8,y-s*1.2*f,x+s*.7,y);cx.fill();
   cx.fillStyle='#ffd23f';cx.beginPath();cx.moveTo(x-s*.35,y);cx.quadraticCurveTo(x-s*.4,y-s*.7,x,y-s*1.1*f);cx.quadraticCurveTo(x+s*.4,y-s*.7,x+s*.35,y);cx.fill();
 }
+const SIDS=['carro','cab','poco','radio','ger','lenha','fog','gruta','bagas','tenda'];
+const tentUp=()=>G.P.some(p=>p.tasks.some(t=>t.done&&TT[t.t].n==='Montar a tenda'));
 const fogLit=()=>G.P.some(p=>p.tasks.some(t=>t.done&&TT[t.t].s==='fog'));
 const lampsOn=()=>!(G.sab&&G.sab.k==='luz');
 function structure(id,t){
-  const s=S[id];
+  if(id==='gruta'||id==='bagas'||id==='tenda')return structure2(id,t);
   if(id==='carro'){const x=900,y=592;
     cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(x+6,y+26,62,16,0,0,7);cx.fill();
     cx.save();cx.translate(x,y);cx.rotate(-.18);
@@ -594,6 +642,35 @@ function structure(id,t){
     if(fogLit())flame(x,y,14,t);
   }
 }
+function structure2(id,t){
+  if(id==='gruta'){const x=120,y=590;
+    cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(x+10,y+22,78,18,0,0,7);cx.fill();
+    cx.fillStyle='#4d5250';cx.beginPath();cx.moveTo(x-75,y+20);cx.quadraticCurveTo(x-70,y-70,x-5,y-85);cx.quadraticCurveTo(x+70,y-80,x+78,y+20);cx.fill();
+    cx.fillStyle='#6b706c';cx.beginPath();cx.moveTo(x-70,y+10);cx.quadraticCurveTo(x-62,y-62,x-5,y-80);cx.quadraticCurveTo(x-30,y-40,x-40,y+10);cx.fill();
+    cx.fillStyle='#0a0d0c';cx.beginPath();cx.moveTo(x-26,y+22);cx.quadraticCurveTo(x-24,y-30,x+4,y-32);cx.quadraticCurveTo(x+30,y-28,x+30,y+22);cx.fill();
+    [[-60,22,12],[52,24,10],[70,8,8]].forEach(([a,b,r])=>{cx.fillStyle='#5a5f5c';cx.beginPath();cx.arc(x+a,y+b,r,0,7);cx.fill()});
+  }
+  if(id==='bagas'){const x=1180,y=300;
+    cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(x+6,y+14,50,12,0,0,7);cx.fill();
+    [[-26,0,22],[24,2,22],[0,-14,26]].forEach(([a,b,r])=>{cx.fillStyle='#1f5130';cx.beginPath();cx.arc(x+a,y+b,r,0,7);cx.fill();cx.fillStyle='#2e6e43';cx.beginPath();cx.arc(x+a-r*.25,y+b-r*.3,r*.6,0,7);cx.fill()});
+    [[-30,-6],[-18,6],[-6,-22],[8,-8],[20,-20],[30,4],[14,8],[-2,4]].forEach(([a,b])=>{cx.fillStyle='#d7263d';cx.beginPath();cx.arc(x+a,y+b,4,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(x+a-1.3,y+b-1.3,1.2,0,7);cx.fill()});
+  }
+  if(id==='tenda'){const x=1680,y=600;
+    cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(x+8,y+16,62,14,0,0,7);cx.fill();
+    if(tentUp()){
+      cx.fillStyle='#2f7fb0';cx.beginPath();cx.moveTo(x-58,y+14);cx.lineTo(x,y-70);cx.lineTo(x+58,y+14);cx.fill();
+      cx.fillStyle='#1f5e86';cx.beginPath();cx.moveTo(x,y-70);cx.lineTo(x+58,y+14);cx.lineTo(x+12,y+14);cx.fill();
+      cx.fillStyle='#0d1f2b';cx.beginPath();cx.moveTo(x-16,y+14);cx.lineTo(x-2,y-30);cx.lineTo(x+10,y+14);cx.fill();
+      cx.strokeStyle='#ccc';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x,y-70);cx.lineTo(x-80,y+20);cx.moveTo(x,y-70);cx.lineTo(x+80,y+20);cx.stroke();
+    }else{
+      cx.fillStyle='#2f7fb0';cx.beginPath();cx.moveTo(x-55,y+14);cx.quadraticCurveTo(x-20,y-14,x+10,y+2);cx.quadraticCurveTo(x+40,y-10,x+56,y+14);cx.fill();
+      cx.fillStyle='#6b4a2f';cx.save();cx.translate(x+30,y-8);cx.rotate(.5);cx.fillRect(-30,-2,60,4);cx.restore();
+    }
+    cx.fillStyle='#8a8f8c';rr(x+64,y-4,26,14,4);cx.fill();
+    cx.strokeStyle='#5a3d24';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-90,y-40);cx.lineTo(x-90,y+12);cx.moveTo(x-90,y-34);cx.quadraticCurveTo(x-112,y-26,x-130,y-36);cx.stroke();
+    ['#e4572e','#f3c623'].forEach((c,i)=>{cx.fillStyle=c;rr(x-114+i*14,y-30,10,16,2);cx.fill()});
+  }
+}
 function drawBridge(){const s=S.ponte;cx.save();cx.translate(s.x,s.y-6);cx.rotate(-.35);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-26,-36,58,76);
   for(let i=0;i<7;i++){cx.fillStyle=i%2?'#7a5534':'#8a6340';cx.fillRect(-28,-38+i*11,56,10)}cx.fillStyle='#4a3020';cx.fillRect(-32,-40,5,80);cx.fillRect(27,-40,5,80);cx.restore()}
 
@@ -612,7 +689,7 @@ function draw(ts){
   const seeAll=G.role==='imp'||!m.alive;
   const items=[];
   TREES.forEach(tr=>items.push([tr.y,()=>tree(tr)]));
-  ['carro','cab','poco','radio','ger','lenha','fog'].forEach(id=>items.push([O[['carro','cab','poco','radio','ger','lenha','fog'].indexOf(id)].y,()=>structure(id,t)]));
+  SIDS.forEach((id,i)=>items.push([O[i].y,()=>structure(id,t)]));
   G.bodies.forEach(b=>{if(!b.hidden&&(seeAll||near(m,b,vis(m)+20)))items.push([b.y-10,()=>body(b)])});
   G.P.forEach(p=>{
     if(p===m){items.push([p.y,()=>person(p,p.x,p.y,p.alive?1:.5)]);return}
@@ -689,6 +766,7 @@ addEventListener('keydown',e=>{
   if(k==='e'&&!mg)doAct('use');if(k==='r')doAct('rep');if(k==='q')doAct('kill');
   if(k==='Escape')closeMg();
   if(mg&&mg.k==='tap'&&k===' '&&!e.repeat){mg.p+=.1;if(mg.p>=.999)mgDone()}
+  if(mg&&mg.k==='seq'&&/^[1-4]$/.test(k))seqHit(+k);
 });
 addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
 cv.addEventListener('pointerdown',e=>{if(G.phase!=='play')return;cv.setPointerCapture(e.pointerId);joy={ox:e.offsetX,oy:e.offsetY,x:e.offsetX,y:e.offsetY}});

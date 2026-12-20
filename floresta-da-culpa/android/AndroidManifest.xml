@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.florestadaculpa.jogo" android:versionCode="1" android:versionName="1.0">
+    package="com.florestadaculpa.jogo" android:versionCode="2" android:versionName="1.1">
   <uses-permission android:name="android.permission.INTERNET"/>
   <application android:label="Floresta da culpa" android:icon="@mipmap/ic_launcher"
       android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true"
+        android:screenOrientation="sensorLandscape"
         android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
