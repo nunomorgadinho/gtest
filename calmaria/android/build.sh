@@ -11,7 +11,7 @@ OUT=build; rm -rf "$OUT"; mkdir -p "$OUT/assets" "$OUT/classes" "$OUT/dex"
 python3 make-assets.py "$OUT/assets"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest AndroidManifest.xml -R "$OUT/res.zip" -A "$OUT/assets" \
-  --min-sdk-version 21 --target-sdk-version 34 --version-code 2 --version-name 2.0
+  --min-sdk-version 21 --target-sdk-version 34 --version-code 3 --version-name 3.0
 javac -source 11 -target 11 -nowarn -classpath "$JAR" -d "$OUT/classes" $(find src -name '*.java') 2>/dev/null
 "$BT/d8" --release --min-api 21 --lib "$JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 (cd "$OUT/dex" && zip -q ../base.apk classes.dex)
