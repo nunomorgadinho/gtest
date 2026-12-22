@@ -11,14 +11,14 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3e3cf,#1e1814);--ink:light-dark(#2a1f17,#f3e3cf);--soft:light-dark(#7a6450,#b8a58f);--acc:#ff7a59;--bez:#1c1b21}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px 16px 24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;min-height:var(--ah,100vh);display:flex;flex-direction:column;align-items:center;padding:16px 16px 24px}
 header{width:min(100%,640px);display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
 h1{font-size:40px;line-height:1.05;margin:0;font-weight:700}
 header p{margin:2px 0 0;color:var(--soft);font-size:16px}
 button{font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--ink);color:var(--bg)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 #mute{background:transparent;color:var(--ink);border:2px solid currentColor;padding:0 14px;white-space:nowrap;flex:none}
-.tab{position:relative;width:min(100%,calc((100vh - 200px)*.75),560px);aspect-ratio:3/4;background:var(--bez);border-radius:36px;padding:14px;box-shadow:0 20px 50px rgba(40,20,0,.3),inset 0 0 0 2px #34333b}
+.tab{position:relative;width:min(100%,calc((var(--ah,100vh) - 200px)*.75),560px);aspect-ratio:3/4;background:var(--bez);border-radius:36px;padding:14px;box-shadow:0 20px 50px rgba(40,20,0,.3),inset 0 0 0 2px #34333b}
 .tab::before{content:"";position:absolute;top:5px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#2c2b33}
 .scr{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -32,16 +32,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #lvb{flex:1;background:transparent;color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lv{position:fixed;inset:0;z-index:10;background:rgba(20,15,10,.6);display:flex;align-items:center;justify-content:center;padding:12px}
 #lv[hidden]{display:none}
-.lvbox{background:var(--bg);border-radius:24px;padding:16px;width:min(100%,640px);max-height:88vh;display:flex;flex-direction:column;gap:12px}
+.lvbox{background:var(--bg);border-radius:24px;padding:16px;width:min(100%,640px);max-height:calc(var(--ah,100vh)*.88);display:flex;flex-direction:column;gap:12px}
 .lvh{display:flex;align-items:center;gap:12px}.lvh h2{margin:0;font-size:28px;line-height:1.1}.lvh span{flex:1;color:var(--soft)}
 #grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;padding:2px}
 #grid button{height:68px;border-radius:16px;padding:4px;color:#2a1f17;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
 #grid b{font-size:20px}#grid small{font-size:13px;font-weight:400;opacity:.85}
 #grid button.ok{box-shadow:inset 0 0 0 3px #2a1f17}#grid button.ok b::after{content:" ✓"}
 #grid button.cur{outline:3px solid var(--acc);outline-offset:2px}
-@media(max-aspect-ratio:3/4){.tab{aspect-ratio:3/5;width:min(100%,calc((100dvh - 210px)*.6),560px)}h1{font-size:34px}header p{font-size:15px}}
+@media(max-aspect-ratio:3/4){.tab{aspect-ratio:3/5;width:min(100%,calc((var(--ah,100vh) - 210px)*.6),560px)}h1{font-size:34px}header p{font-size:15px}}
 @media(prefers-reduced-motion:reduce){#ov,#hint{transition:none}}
 </style>
+<script>{const f=()=>{const s=screen&&screen.availHeight||0,h=s>200?Math.min(innerHeight,s):innerHeight;document.documentElement.style.setProperty('--ah',h+'px')};f();addEventListener('resize',f)}</script>
 </head>
 <body>
 <header>
