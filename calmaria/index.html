@@ -23,6 +23,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .scr{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(20,15,10,.55);color:#fff;padding:6px 14px;border-radius:999px;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+#err{position:absolute;left:10px;right:10px;bottom:10px;background:#b00020;color:#fff;font:13px/1.3 system-ui,sans-serif;padding:8px 10px;border-radius:10px;z-index:5}
 #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(25,18,12,.35);opacity:0;pointer-events:none;transition:opacity .5s}
 #ov.on{opacity:1;pointer-events:auto}
 #ov p{margin:0;font-size:48px;font-weight:700;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.25)}
@@ -52,6 +53,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 <div class="tab"><div class="scr">
   <canvas id="cv" aria-label="Área de jogo"></canvas>
   <div id="hint"></div>
+  <div id="err" hidden></div>
   <div id="ov"><p>Perfeito!</p><button id="nx">Seguinte</button></div>
 </div></div>
 <div class="bar"><button id="pv" aria-label="Nível anterior">‹</button><button id="lvb"><span id="lvt">Nível 1</span></button><button id="nv" aria-label="Nível seguinte">›</button></div>
@@ -61,7 +63,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 {
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const hintEl=document.getElementById('hint'),ov=document.getElementById('ov'),nx=document.getElementById('nx'),muteB=document.getElementById('mute');
-let W=0,H=0,DPR=1,S=null,cur=0,done=false,T=0;
+let W=0,H=0,DPR=1,SC=1,KS=1,S=null,cur=0,done=false,T=0;
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 const won=new Set();
 let LV={m:0,v:0};const P=a=>a[LV.v%a.length],LL=(a,b)=>a+(b-a)*LV.v/9,LI=(a,b)=>Math.round(LL(a,b)),hr=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)};
@@ -85,6 +87,8 @@ const sfx={
 /* ---------- utilitários ---------- */
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function showErr(e){const m=String(e&&e.message||e||'');if(/ResizeObserver/.test(m))return;const el=document.getElementById('err');if(el&&!el.textContent){el.textContent='Erro: '+(e&&e.message||e);el.hidden=false}}
+addEventListener('error',e=>showErr(e.error||e.message));
 function hint(t){hintEl.textContent=t;hintEl.style.opacity=t?1:0}
 
 /* ---------- confettis ---------- */
@@ -420,7 +424,7 @@ const paint={
   draw(t,dt){ctx.lineWidth=3;ctx.strokeStyle='#3d405b';ctx.lineJoin='round';
     for(const r of this.reg){ctx.fillStyle='#fff';ctx.fill(r.p);if(r.o){r.f=Math.min(1,r.f+dt*2.2);ctx.save();ctx.clip(r.p);dot(r.o[0],r.o[1],this.big*(1-Math.pow(1-r.f,3)),r.c);ctx.restore()}ctx.stroke(r.p)}
     if(this.reg.every(r=>r.f>=1)&&!done)finish()},
-  down(p){ctx.setTransform(DPR,0,0,DPR,0,0);for(let i=this.reg.length-1;i>=0;i--){const r=this.reg[i];if(ctx.isPointInPath(r.p,p.x*DPR,p.y*DPR)){if(!r.o){r.o=[p.x,p.y];tone(R(520,780),.25,'sine',.12,1.2);hint('')}return}}},
+  down(p){ctx.setTransform(SC,0,0,SC,0,0);for(let i=this.reg.length-1;i>=0;i--){const r=this.reg[i];if(ctx.isPointInPath(r.p,p.x*SC,p.y*SC)){if(!r.o){r.o=[p.x,p.y];tone(R(520,780),.25,'sine',.12,1.2);hint('')}return}}},
   move(){},up(){}
 };
 
@@ -460,10 +464,10 @@ const lant={
     ctx.fillStyle='#262447';ctx.beginPath();ctx.moveTo(0,this.wy);ctx.lineTo(W*.2,this.wy-H*.08);ctx.lineTo(W*.4,this.wy-H*.03);ctx.lineTo(W*.65,this.wy-H*.1);ctx.lineTo(W,this.wy-H*.02);ctx.lineTo(W,this.wy);ctx.fill();
     gr=ctx.createLinearGradient(0,this.wy,0,H);gr.addColorStop(0,'#2b2d5c');gr.addColorStop(1,'#151633');ctx.fillStyle=gr;ctx.fillRect(0,this.wy,W,H-this.wy);
     for(let i=0;i<12;i++){ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(R(0,W),this.wy+R(0,H-this.wy),R(20,60),2)}
-    for(const l of this.l){if(l.lit){l.g=Math.min(1,l.g+dt*2);l.vy=Math.max(-45,l.vy-dt*20);l.y+=l.vy*dt;l.x+=Math.sin(t+l.ph)*.3;if(l.y<this.wy)l.s*=Math.pow(.97,dt)}
+    for(const l of this.l){if(l.lit){l.g=Math.min(1,l.g+dt*2);l.vy=Math.max(-80,l.vy-dt*40);l.y+=l.vy*dt;l.x+=Math.sin(t+l.ph)*.3;if(l.y<this.wy)l.s*=Math.pow(.97,dt)}
       if(l.y<this.wy+l.s*3)this.lamp(l.x,2*this.wy-l.y,l.s,l.g*.6,.25)}
     for(const l of this.l)this.lamp(l.x,l.y,l.s,l.g,1);
-    if(this.l.every(l=>l.lit&&l.y<this.wy*.7)){this.fin+=dt;if(this.fin>.5&&!done)finish()}},
+    if(this.l.every(l=>l.lit&&l.y<this.wy*.85)){this.fin+=dt;if(this.fin>.5&&!done)finish()}},
   down(p){for(const l of this.l)if(!l.lit&&Math.hypot(l.x-p.x,l.y-p.y)<l.s*1.3){l.lit=1;hint('');tone(R(440,660),.6,'sine',.12,1.5);return}},move(){},up(){}
 };
 
@@ -700,17 +704,21 @@ nx.addEventListener('click',()=>{audio();go(cur+1)});
 muteB.addEventListener('click',()=>{muted=!muted;muteB.textContent=muted?'Som: desligado':'Som: ligado';muteB.setAttribute('aria-pressed',muted);audio()});
 
 /* ---------- input ---------- */
-const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/KS,y:(e.clientY-r.top)/KS}};
 cv.addEventListener('pointerdown',e=>{audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(!done)S.down(pos(e))});
 cv.addEventListener('pointermove',e=>{if(!done)S.move(pos(e))});
 const up=e=>{if(!done)S.up(pos(e))};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- tamanho e ciclo ---------- */
-const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),w=Math.round(r.width),h=Math.round(r.height);if(!w||!h||(w===W&&h===H))return;W=w;H=h;DPR=Math.min(2,window.devicePixelRatio||1);cv.width=W*DPR;cv.height=H*DPR;if(S)go(cur)});
+/* resolução interna fixa (480 de largura): mudar o tamanho do ecrã só reescala, não reinicia o nível */
+let lastCW=0,lastCH=0;
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),cw=Math.round(r.width),ch=Math.round(r.height);if(cw<20||ch<20||(cw===lastCW&&ch===lastCH))return;lastCW=cw;lastCH=ch;
+  const nh=Math.round(480*Math.min(2.2,Math.max(.9,ch/cw))),re=!W||Math.abs(nh-H)>24;if(re){W=480;H=nh}KS=cw/W;
+  DPR=Math.min(2,window.devicePixelRatio||1,2048/cw,3072/ch);cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);SC=DPR*KS;if(re&&S)go(cur)});
 ro.observe(cv);
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
-  if(W&&S&&S._ok){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);S.draw(T,dt);drawConf(dt)}
+  if(W&&S&&S._ok){try{ctx.setTransform(SC,0,0,SC,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);S.draw(T,dt);drawConf(dt)}catch(e){showErr(e)}}
   requestAnimationFrame(frame)}
 
 function start(d){let st=d&&d.won?d:null;if(!st)try{st=JSON.parse(localStorage.getItem('calmaria')||'null')}catch(e){}cur=Math.max(0,Math.min(N-1,(st&&st.cur)|0));LV=lvOf(cur);S=MECH[LV.m];(st&&st.won||[]).forEach(i=>won.add(i));renderNav();if(W)go(cur);requestAnimationFrame(frame)}
