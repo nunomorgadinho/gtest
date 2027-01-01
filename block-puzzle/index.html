@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block Puzzle</title>
+<meta name="claude:search" content="A 3D block puzzle game. Drag smiling coloured blocks into a wooden tray on a green tiled floor until it is full. One block is always too big, so you smash the part that sticks out with a mallet. Endless levels starting at 1594, with undo and restart. Similar to polyomino, pentomino and wood block puzzles.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#b4cdb9;color:#6b4429;color-scheme:light;font:500 16px/1.3 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view.drag{cursor:grabbing}
+header{position:fixed;inset:0 0 auto;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));background:#f6e2d0;box-shadow:0 2px 0 #e3c7ab}
+svg{display:block;flex:none}
+h1{margin:0;flex:none;font-size:16px;font-weight:700;white-space:nowrap}
+.pill{background:#fffaf1;border:2px solid #f0cfa0;border-radius:99px;padding:4px 11px;font-size:14px;font-weight:700;color:#d9572f;white-space:nowrap}
+.sp{flex:1}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid #2b8f83;outline-offset:2px}
+header button{width:44px;height:44px;margin:0 -2px;padding:3px;background:none}
+header button span{display:grid;place-items:center;height:100%;border-radius:12px;background:#fffaf1;box-shadow:0 2px 0 #e0bf9b}
+header button:active span{transform:translateY(2px);box-shadow:none}
+header button:disabled{opacity:.45;cursor:default}
+header button svg{width:20px;height:20px;fill:none;stroke:#6b4429;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#tip{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:8px 16px;border-radius:99px;background:#fffaf1;font-size:15px;text-align:center;pointer-events:none;transition:opacity .3s;box-shadow:0 2px 0 #e3c7ab}
+#tip.off{opacity:0}
+#card{position:fixed;z-index:3;width:min(83%,400px);transform:translate(-50%,0);padding:22px 22px 20px;border-radius:24px;background:linear-gradient(#ffefd7,#fffaf1 55%);border:2px solid #f3d3a6;border-bottom-width:6px;text-align:center;animation:up .45s cubic-bezier(.2,1.4,.5,1)}
+#card[hidden]{display:none}
+#card .pill{display:inline-flex;align-items:center;gap:9px;color:#6b4429;font-weight:500;font-size:15px;padding:7px 14px;border-color:#f3dfc0}
+#card h2{margin:12px 0 26px;font-size:25px;line-height:1.1;font-weight:700}
+#next{display:block;width:100%;height:54px;border-radius:14px;color:#fff;font-size:17px;font-weight:700;background:linear-gradient(#ff8f63,#ff7547);box-shadow:0 4px 0 #dd5930;text-shadow:0 1px 2px #a3381a}
+#next:active{transform:translateY(3px);box-shadow:0 1px 0 #dd5930}
+@keyframes up{from{opacity:0;transform:translate(-50%,40px) scale(.94)}}
+@media(max-width:430px){header{gap:5px}h1{font-size:14px}header .pill{font-size:13px;padding:3px 8px}header button{width:42px}}
+@media(max-width:369px){header h1{display:none}}
+@media(prefers-reduced-motion:reduce){#card{animation:none}#tip{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Wooden tray and coloured blocks. Drag the blocks into the tray."></canvas>
+<header>
+ <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path id="logo" d="M4 2h9q2 0 2 2v4h9q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V4q0-2 2-2z" fill="#e9654b" stroke="#c9472f"/><circle cx="10" cy="15" r="1.8" fill="#4b2416"/><circle cx="18" cy="15" r="1.8" fill="#4b2416"/><path d="M11 19q3 3 6 0" fill="none" stroke="#4b2416" stroke-width="1.6" stroke-linecap="round"/></svg>
+ <h1>Block Puzzle</h1><span class="pill">Level <span id="lvl">1594</span></span><span class="sp"></span>
+ <button id="sound" aria-label="Sound" aria-pressed="true"><span><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M17 9q2.5 3 0 6"/></svg></span></button>
+ <button id="undo" aria-label="Undo"><span><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></span></button>
+ <button id="restart" aria-label="Restart level"><span><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/></svg></span></button>
+</header>
+<div id="tip" class="off" role="status"></div>
+<section id="card" role="dialog" aria-labelledby="done" hidden>
+ <span class="pill"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 2h9q2 0 2 2v4h9q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V4q0-2 2-2z" fill="#e9654b"/><circle cx="10" cy="15" r="1.8" fill="#4b2416"/><circle cx="18" cy="15" r="1.8" fill="#4b2416"/><path d="M11 19q3 3 6 0" fill="none" stroke="#4b2416" stroke-width="1.6" stroke-linecap="round"/></svg>Block Puzzle · Level <span id="lvl2"></span></span>
+ <h2 id="done">Level cleared</h2>
+ <button id="next">Next level</button>
+</section>
+<script src="three.min.js"></script>
+<script src="levels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
