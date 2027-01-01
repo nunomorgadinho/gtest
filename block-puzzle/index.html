@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>Block Puzzle</title>
-<meta name="claude:search" content="A 3D block puzzle game. Drag blocks with faces into a wooden tray until it is full, cut the ones that do not fit with a limited number of scissor cuts, then throw the leftovers in the bin. The blocks scream and cry, in a cartoon way. Endless levels, with undo, restart and hints. Similar to Block Puzzle Torture, polyomino and pentomino puzzles.">
+<meta name="claude:search" content="A 3D block puzzle game. Drag blocks with faces into a wooden tray until it is full, cut the ones that do not fit with a limited number of scissor cuts, then throw the leftovers in the bin. The blocks scream and cry, in a cartoon way. Endless levels, with undo, restart and hints. The interface is in Brazilian Portuguese. Similar to Block Puzzle Torture, polyomino and pentomino puzzles.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -32,6 +32,8 @@ footer svg{width:30px;height:30px;margin:auto;fill:none;stroke:#6b4429;stroke-wi
 #scissors[aria-pressed=true]{background:#ff7547;box-shadow:0 4px 0 #c94a22}
 #scissors[aria-pressed=true] svg{stroke:#fff}
 #cuts{position:absolute;top:-6px;right:-6px;min-width:25px;height:25px;border-radius:99px;background:#d8332f;color:#fff;font-size:14px;line-height:25px}
+footer .lock{display:none;position:absolute;top:-8px;right:-8px;width:27px;height:27px;padding:5px;border-radius:99px;background:#6b4429;stroke:#fff;stroke-width:3}
+.locked .lock{display:block}.locked #cuts{display:none}.locked>svg:first-child{opacity:.45}
 #tally{position:fixed;z-index:1;top:calc(68px + env(safe-area-inset-top));left:12px;display:flex;align-items:center;gap:7px;padding:4px 11px;border-radius:99px;background:#fffaf1;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
 #view.snip{cursor:crosshair}
 #tip{padding:9px 15px;border-radius:18px;background:#fffaf1;font-size:15px;transition:opacity .3s;box-shadow:0 2px 0 #e3c7ab}
@@ -59,31 +61,31 @@ form .alt{width:60px;margin:0}
 </style>
 </head>
 <body>
-<canvas id="view" aria-label="Wooden tray and coloured blocks. Drag the blocks into the tray."></canvas>
+<canvas id="view" aria-label="Tabuleiro de madeira e blocos coloridos. Arraste os blocos para o tabuleiro."></canvas>
 <header>
  <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path id="logo" d="M4 2h9q2 0 2 2v4h9q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V4q0-2 2-2z" fill="#e9654b" stroke="#c9472f"/><circle cx="10" cy="15" r="1.8" fill="#4b2416"/><circle cx="18" cy="15" r="1.8" fill="#4b2416"/><path d="M11 19q3 3 6 0" fill="none" stroke="#4b2416" stroke-width="1.6" stroke-linecap="round"/></svg>
- <h1>Block Puzzle</h1><span class="pill">Level <span id="lvl">1594</span></span><span class="sp"></span>
- <button id="undo" aria-label="Undo"><span><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></span></button>
- <button id="restart" aria-label="Restart level"><span><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/></svg></span></button>
- <button id="pause" aria-label="Pause"><span><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span></button>
+ <h1>Block Puzzle</h1><span class="pill">Nível <span id="lvl">1594</span></span><span class="sp"></span>
+ <button id="undo" aria-label="Desfazer"><span><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></span></button>
+ <button id="restart" aria-label="Recomeçar o nível"><span><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 3v5h-5"/></svg></span></button>
+ <button id="pause" aria-label="Pausar"><span><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></span></button>
 </header>
-<div id="tally" aria-label="Squares filled"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" fill="#d9572f"/></svg><span id="count"></span></div>
+<div id="tally" aria-label="Quadrados preenchidos"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" fill="#d9572f"/></svg><span id="count"></span></div>
 <footer>
  <div id="tip" class="off" role="status"></div><span class="sp"></span>
- <button id="hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0L15 16H9z"/></svg></button>
- <button id="scissors" aria-label="Scissors" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.7L21 17M8.5 16.3L21 7"/></svg><b id="cuts"></b></button>
+ <button id="hint" aria-label="Dica"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 14.5a6 6 0 1 1 7 0L15 16H9z"/></svg></button>
+ <button id="scissors" aria-label="Tesoura" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.7L21 17M8.5 16.3L21 7"/></svg><b id="cuts"></b><svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg></button>
 </footer>
 <section id="card" role="dialog" aria-labelledby="done" hidden>
- <span class="pill"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 2h9q2 0 2 2v4h9q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V4q0-2 2-2z" fill="#e9654b"/><circle cx="10" cy="15" r="1.8" fill="#4b2416"/><circle cx="18" cy="15" r="1.8" fill="#4b2416"/><path d="M11 19q3 3 6 0" fill="none" stroke="#4b2416" stroke-width="1.6" stroke-linecap="round"/></svg>Block Puzzle · Level <span id="lvl2"></span></span>
- <h2 id="done">Level cleared</h2>
- <button id="next" class="main">Next level</button>
+ <span class="pill"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 2h9q2 0 2 2v4h9q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V4q0-2 2-2z" fill="#e9654b"/><circle cx="10" cy="15" r="1.8" fill="#4b2416"/><circle cx="18" cy="15" r="1.8" fill="#4b2416"/><path d="M11 19q3 3 6 0" fill="none" stroke="#4b2416" stroke-width="1.6" stroke-linecap="round"/></svg>Block Puzzle · Nível <span id="lvl2"></span></span>
+ <h2 id="done">Nível concluído</h2>
+ <button id="next" class="main">Próximo nível</button>
 </section>
 <section id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle" hidden><div>
- <h2 id="menuTitle">Paused</h2>
- <button id="over" class="main">Start over</button>
- <button id="resume" class="alt">Keep playing</button>
- <button id="sound" class="alt p">Sound on</button>
- <form id="jump" class="p"><label for="goto">Go to level</label><input id="goto" type="number" inputmode="numeric" min="1" max="999999"><button class="alt">Go</button></form>
+ <h2 id="menuTitle">Pausado</h2>
+ <button id="over" class="main">Recomeçar</button>
+ <button id="resume" class="alt">Continuar jogando</button>
+ <button id="sound" class="alt p">Som ligado</button>
+ <form id="jump" class="p"><label for="goto">Ir para o nível</label><input id="goto" type="number" inputmode="numeric" min="1" max="999999"><button class="alt">Ir</button></form>
 </div></section>
 <script src="three.min.js"></script>
 <script src="levels.js"></script>

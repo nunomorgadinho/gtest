@@ -314,7 +314,7 @@ function aim(rect, screen) {
   }
   return hi;
 }
-let side = false, zoom = 0;
+let side = false, zoom = 0, zoomD = 13;
 const camBase = new THREE.Vector3(), camNow = new THREE.Vector3(), zoomAt = new THREE.Vector3();
 // Puts every block at rest. With `snap` at once, otherwise they glide there.
 function layout(snap = true) {
@@ -365,7 +365,7 @@ function placeCard() {
 }
 
 // ---------- Motion ----------
-function tween(dur, step, done) { const t = { t: 0, dur: calm ? Math.min(dur, .12) : dur, step, done }; tweens.push(t); return t; }
+function tween(dur, step, done, keep) { const t = { t: 0, dur: calm && !keep ? Math.min(dur, .12) : dur, step, done }; tweens.push(t); return t; }
 const ease = t => 1 - (1 - t) ** 3;
 function glide(p, to, scale, dur = .22, done) {
   p.move && (tweens = tweens.filter(t => t !== p.move));
@@ -430,8 +430,9 @@ function save() {
   $('undo').disabled = !history.length || won || binned;
   $('count').textContent = filled() + ' / ' + W * H;
   $('cuts').textContent = cutsLeft;
-  $('scissors').hidden = level < 2;
-  $('scissors').disabled = !cutsLeft || won || full();
+  // Shown from the start, with a padlock until level 2 unlocks it.
+  $('scissors').classList.toggle('locked', level < 2);
+  $('scissors').disabled = level > 1 && !cutsLeft || won || full();
   $('hint').disabled = won || full();
 }
 // Where a block held at `pos` would land, or null. All of it must be in the tray.
@@ -450,7 +451,7 @@ function makePiece(d) {
 function check() {
   if (!full() || won) return;
   setSnip(false); hideHint();
-  if (loose().length) { tip('Drag the leftover blocks into the bin'); return; }
+  if (loose().length) { tip('Arraste as sobras para a lixeira'); return; }
   won = true; tip(''); save(); store.set('run', { level: level + 1 });
   setTimeout(sfx.win, 200);
   const now = run;
@@ -499,7 +500,7 @@ function drawSeams(hot) {
 }
 function setSnip(on) {
   snipping = on; swipe = null; hideHint(); $('scissors').setAttribute('aria-pressed', on); canvas.classList.toggle('snip', on); drawSeams();
-  if (on) tip('Drag across a seam to cut'); else if (!full()) tip('');
+  if (on) tip('Passe o dedo sobre uma linha para cortar'); else if (!full()) tip('');
 }
 // The seam that a swipe crosses, judged in the block's own squares.
 function seamFor(a, b) {
@@ -534,18 +535,20 @@ function split(p, axis, k) {
   return parts;
 }
 function cut({ p, axis, k }) {
-  const now = run, [a, b] = seamSpan(p, axis, k), s = p.group.scale.x, mid = (a + b) / 2, len = (b - a) * s;
+  const [a, b] = seamSpan(p, axis, k), s = p.group.scale.x, mid = (a + b) / 2, len = (b - a) * s;
   setSnip(false); tip(''); busy = true; p.hurt = 0; p.doomed = true;
   const at = new THREE.Vector3(p.group.position.x + ((axis === 'x' ? k : mid) - p.w / 2) * s, 0, p.group.position.z + ((axis === 'x' ? mid : k) - p.h / 2) * s);
   // The scissors come from below for a vertical seam, from the left for a horizontal one.
-  const dir = axis === 'x' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0);
-  shears.rotation.y = axis === 'x' ? Math.PI / 2 : 0;
-  shears.visible = true; zoomAt.copy(at);
-  const far = at.clone().addScaledVector(dir, -len / 2 - 3).setY(1.2), near = at.clone().addScaledVector(dir, -len / 2 - .7).setY(.42), end = at.clone().addScaledVector(dir, len / 2 - 1.3).setY(.42);
-  tween(.45, t => { zoom = ease(t); shears.position.lerpVectors(far, near, ease(t)); openShears(.42 + Math.sin(t * 9) * .06); }, () => {
+  const dir = axis === 'x' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0), size = .8;
+  shears.rotation.y = axis === 'x' ? Math.PI / 2 : 0; shears.scale.setScalar(size); shears.visible = true;
+  // Frame the block and the whole of the scissors, handles included.
+  const reach = len / 2 + 2, half = (reach + len / 2) / 2 + .35;
+  zoomAt.copy(at).addScaledVector(dir, (len / 2 - reach) / 2);
+  zoomD = Math.min(camera.userData.d, Math.max(13, half / Math.tan(camera.fov * Math.PI / 360) / (axis === 'x' ? .8 : Math.min(1, camera.aspect))));
+  const far = at.clone().addScaledVector(dir, -len / 2 - 1.6).setY(2.2), near = at.clone().addScaledVector(dir, -len / 2 - .45).setY(.62), end = at.clone().addScaledVector(dir, len / 2 - 1.1).setY(.62);
+  tween(.7, t => { zoom = ease(t); shears.position.lerpVectors(far, near, ease(t)); openShears(.42 + Math.sin(t * 12) * .1); }, () => {
     sfx.snip();
-    tween(.3, t => { shears.position.lerpVectors(near, end, t); openShears(.42 * (1 - t)); }, () => {
-      if (now !== run) return;
+    tween(.4, t => { shears.position.lerpVectors(near, end, t); openShears(.42 * (1 - t)); }, () => {
       sfx.scream(); shake = calm ? 0 : .2; navigator.vibrate?.(40);
       const parts = split(p, axis, k);
       pieces.splice(pieces.indexOf(p), 1, ...parts); dropGroup(p.group);
@@ -553,13 +556,13 @@ function cut({ p, axis, k }) {
       for (let i = a; i < b; i++) splat(p.group.position.x + ((axis === 'x' ? k : i + .5) - p.w / 2) * s, p.group.position.z + ((axis === 'x' ? i + .5 : k) - p.h / 2) * s, COLORS[p.color], 9, [0, .2]);
       for (const q of parts) { q.hurt = time + 1.5; const to = q.group.position.clone(); to.x += q.away[0] * .28; to.z += q.away[1] * .28; glide(q, to, s, .25); }
       save();
-      tween(.25, t => shears.position.lerpVectors(end, far, t), () => shears.visible = false);
-      tween(calm ? .1 : .95, () => {}, () => {
+      tween(.6, () => {}, () => tween(.35, t => shears.position.lerpVectors(end, far, t), () => shears.visible = false, true), true);
+      tween(1.1, () => {}, () => {
         layout(false);
         tween(.45, t => zoom = 1 - ease(t), () => { zoom = 0; busy = false; });
-      });
-    });
-  });
+      }, true);
+    }, true);
+  }, true);
 }
 
 // ---------- Hint ----------
@@ -570,10 +573,10 @@ function hint() {
   wake(); setSnip(false);
   const stray = pieces.find(p => p.at && String(p.at) !== String(p.sol));
   const next = loose().find(p => p.sol), uncut = loose().find(p => p.plan);
-  if (stray) { squash(stray, .6); tip('This block is in the wrong place', 3); }
-  else if (next) { squash(next, .6); showGhost(next, next.sol); hintUntil = time + 3; tip('This block goes here', 3); }
-  else if (uncut && cutsLeft) { squash(uncut, .4); drawSeams({ p: uncut, ...uncut.plan }); hintUntil = time + 3; tip('Cut this block here', 3); }
-  else tip('That cut went wrong. Restart the level', 4);
+  if (stray) { squash(stray, .6); tip('Este bloco está no lugar errado', 3); }
+  else if (next) { squash(next, .6); showGhost(next, next.sol); hintUntil = time + 3; tip('Este bloco vai aqui', 3); }
+  else if (uncut && cutsLeft) { squash(uncut, .4); drawSeams({ p: uncut, ...uncut.plan }); hintUntil = time + 3; tip('Corte este bloco aqui', 3); }
+  else tip('O corte deu errado. Recomece o nível', 4);
 }
 
 let shake = 0, tipUntil = 0;
@@ -589,7 +592,7 @@ function start(n, saved) {
   cutsLeft = saved?.pieces ? saved.cutsLeft : L.cuts;
   setSnip(false); buildTray(); save(); layout();
   for (const p of pieces) if (p.at) { p.group.position.copy(trayPos(p, p.at)); p.group.scale.setScalar(1); }
-  if (n === 1) tip('Drag the blocks into the tray'); else if (n === 2) tip('New tool: cut a block with the scissors');
+  if (n === 1) tip('Arraste os blocos para o tabuleiro'); else if (n === 2) tip('Novidade: toque na tesoura para cortar um bloco');
   check();
 }
 
@@ -640,7 +643,7 @@ function release(e, cancelled) {
   else { sfx.back(); glide(p, p.home, HOME_SCALE); }
   if (at && p.cuts.length && !d.was) { const c = trayPos(p, at); splat(c.x, H / 2 + .2, COLORS[p.color], 5, [0, .3]); }
   if (String(at) !== String(d.was)) { history.push(d.before); if (level < 3) tip(''); }
-  if (onBin) tip('Fill the tray first', 2.5);
+  if (onBin) tip('Encha o tabuleiro primeiro', 2.5);
   save(); check();
 }
 canvas.addEventListener('pointerup', e => release(e));
@@ -657,7 +660,7 @@ function undo() {
 function menu(kind) {
   if (busy || drag || won) return;
   setSnip(false); $('menu').hidden = false; $('menu').dataset.kind = kind;
-  $('menuTitle').textContent = kind === 'pause' ? 'Paused' : 'Start over?'; $('goto').value = level;
+  $('menuTitle').textContent = kind === 'pause' ? 'Pausado' : 'Recomeçar?'; $('goto').value = level;
   $(kind === 'pause' ? 'resume' : 'over').focus({ preventScroll: true });
 }
 const closeMenu = () => { $('menu').hidden = true; check(); };
@@ -668,9 +671,9 @@ $('resume').onclick = closeMenu;
 $('over').onclick = () => start(level);
 $('jump').onsubmit = e => { e.preventDefault(); const n = Math.floor(+$('goto').value); if (n >= 1 && n <= 999999) start(n); };
 $('hint').onclick = hint;
-$('scissors').onclick = () => { if (!busy && !drag) { wake(); sfx.lift(); setSnip(!snipping); } };
+$('scissors').onclick = () => { if (busy || drag) return; wake(); sfx.lift(); if (level < 2) tip('A tesoura libera no nível 2', 3); else setSnip(!snipping); };
 $('next').onclick = () => { wake(); sfx.lift(); start(level + 1); };
-const showSound = () => { $('sound').textContent = loud ? 'Sound on' : 'Sound off'; };
+const showSound = () => { $('sound').textContent = loud ? 'Som ligado' : 'Som desligado'; };
 $('sound').onclick = () => { loud = !loud; store.set('sound', loud); wake(); sfx.lift(); showSound(); };
 showSound();
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.key !== 'Escape') return; if (e.key === 'Escape') { if (!$('menu').hidden) closeMenu(); else setSnip(false); } else if ((e.key === 'z' || e.key === 'Z') && $('menu').hidden) undo(); });
@@ -711,7 +714,7 @@ function frame(now) {
   shake = Math.max(0, shake - dt);
   camNow.lerp(camBase, slow);
   // The close-up keeps the same angle, only nearer.
-  camera.position.copy(camNow).lerp(zoomAt.clone().addScaledVector(LOOK, Math.max(13, camera.userData.d * .62)), zoom * (calm ? 0 : 1));
+  camera.position.copy(camNow).lerp(zoomAt.clone().addScaledVector(LOOK, zoomD), zoom * (calm ? 0 : 1));
   if (shake) { camera.position.x += rand(-shake, shake) * .5; camera.position.y += rand(-shake, shake) * .5; }
   renderer.render(scene, camera);
 }
