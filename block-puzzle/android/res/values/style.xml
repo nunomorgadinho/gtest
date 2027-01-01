@@ -1,0 +1,10 @@
+<resources>
+    <style name="Game" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/floor</item>
+        <item name="android:statusBarColor">@color/bar</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+    <color name="floor">#b4cdb9</color>
+    <color name="bar">#f6e2d0</color>
+</resources>
