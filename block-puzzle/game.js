@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $('view');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const RIM = .62, BASE = .1, RIM_H = .4, THICK = .56, LIFT = 1.1, HOME_SCALE = .88;
+const RIM = .62, BASE = .1, RIM_H = .4, THICK = .56, LIFT = 1.2, HOME_SCALE = .88;
 const TOP = BASE + THICK;
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('block-puzzle-' + k)); } catch { return null; } },
@@ -130,13 +130,13 @@ function face(mood) {
       if (shut) line(82, 112, 112, 74, 142, 112);
       else if (mood === 'blink') line(86, 104, 112, 112, 138, 104);
       else {
-        const r = mood === 'idle' ? 19 : 25;
+        const r = mood === 'idle' ? 19 : mood === 'hurt' ? 30 : 25;
         c.beginPath(); c.ellipse(112, 102, r * .85, r, 0, 0, 7); c.fill();
       }
       if (mood === 'happy') line(84, 62, 112, 38, 140, 62);
-      if (mood === 'cry' || mood === 'scared') line(74, 62, 104, 50, 136, 32);
-      if (mood === 'happy' || mood === 'idle' || mood === 'blink') { c.save(); c.globalAlpha = .45; c.fillStyle = '#ff6d5a'; c.beginPath(); c.ellipse(64, 148, 24, 14, 0, 0, 7); c.fill(); c.restore(); }
-      if (mood === 'cry') {
+      if (mood === 'cry' || mood === 'scared' || mood === 'hurt') line(74, 62, 104, 50, 136, 32);
+      if (mood === 'happy') { c.save(); c.globalAlpha = .45; c.fillStyle = '#ff6d5a'; c.beginPath(); c.ellipse(64, 148, 24, 14, 0, 0, 7); c.fill(); c.restore(); }
+      if (mood === 'cry' || mood === 'hurt') {
         c.save(); c.fillStyle = '#a9dcff'; c.strokeStyle = '#ffffff'; c.lineWidth = 3;
         c.beginPath(); c.moveTo(72, 118); c.quadraticCurveTo(44, 168, 70, 172); c.quadraticCurveTo(96, 168, 72, 118); c.fill(); c.stroke(); c.restore();
       }
@@ -144,6 +144,8 @@ function face(mood) {
     if (!shut && mood !== 'blink') { c.fillStyle = '#fff'; for (const x of [106, 266]) { c.beginPath(); c.arc(x, 94, 7, 0, 7); c.fill(); } }
     if (mood === 'scared') line(160, 184, 192, 156, 224, 184);
     else if (mood === 'drag') { c.fillStyle = '#54290f'; c.beginPath(); c.ellipse(192, 168, 17, 22, 0, 0, 7); c.fill(); }
+    else if (mood === 'hurt') { c.fillStyle = '#54290f'; c.beginPath(); c.ellipse(192, 182, 34, 40, 0, 0, 7); c.fill(); c.fillStyle = '#ff7f76'; c.beginPath(); c.ellipse(192, 204, 20, 14, 0, 0, 7); c.fill(); }
+    else if (mood === 'idle' || mood === 'blink') line(166, 168, 192, 160, 218, 168);
     else line(156, 152, 192, 190, 228, 152);
   });
 }
@@ -158,14 +160,20 @@ function faceSpot(cells) {
 }
 
 // ---------- Game state ----------
-let level = 0, W = 5, H = 5, pieces = [], history = [], tray = null, won = false, busy = false, drag = null, time = 0;
-let blobs = [], sparks = [], tweens = [];
-const ghost = new THREE.Group(); scene.add(ghost);
+// A block is loose, in the tray (`at`) or in the bin (`binned`).
+let level = 0, W = 4, H = 4, cutsLeft = 0, pieces = [], history = [], tray = null, won = false, busy = false, drag = null, time = 0;
+let blobs = [], sparks = [], tweens = [], run = 0;
+let snipping = false, swipe = null, hintUntil = 0;
+const ghost = new THREE.Group(), seams = new THREE.Group(); scene.add(ghost, seams);
 const ghostMat = new THREE.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: .5, depthWrite: false });
+const seamMat = new THREE.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: .8 });
+const seamHot = new THREE.MeshBasicMaterial({ color: '#d8232a' });
 
 const abs = (p, at = p.at) => p.cells.map(([x, y]) => [x + at[0], y + at[1]]);
 const inside = ([x, y]) => x >= 0 && y >= 0 && x < W && y < H;
-const overhang = p => p.at ? abs(p).filter(c => !inside(c)) : [];
+const filled = () => pieces.reduce((a, p) => a + (p.at ? p.cells.length : 0), 0);
+const full = () => filled() === W * H;
+const loose = () => pieces.filter(p => !p.at && !p.binned);
 const trayPos = (p, at) => new THREE.Vector3(at[0] + p.w / 2 - W / 2, BASE, at[1] + p.h / 2 - H / 2);
 
 function dropGroup(g) { scene.remove(g); g.traverse(o => o.geometry?.dispose()); }
@@ -201,11 +209,11 @@ const ballGeo = new THREE.SphereGeometry(1, 12, 8);
 
 function setMood(p, mood) { if (p.mood !== mood) { p.mood = mood; p.face.material.map = face(mood); p.face.material.needsUpdate = true; } }
 function moodOf(p) {
-  if (drag?.piece === p) return 'drag';
-  if (won) return p.cuts.length ? 'cry' : 'happy';
-  if (overhang(p).length) return 'scared';
+  if (p.hurt > time) return 'hurt';
+  if (drag?.piece === p) return full() ? 'scared' : 'drag';
+  if (p.at) return p.cuts.length ? 'cry' : 'happy';
+  if (snipping || full() || p.doomed) return 'scared';
   if (p.cuts.length) return 'cry';
-  if (p.at) return 'happy';
   return (time + p.phase) % 4 < .14 ? 'blink' : 'idle';
 }
 
@@ -229,36 +237,55 @@ function buildTray() {
   scene.add(tray);
 }
 
-// ---------- Mallet ----------
-const mallet = new THREE.Group();
+// ---------- Bin and scissors ----------
+const bin = new THREE.Group(), lid = new THREE.Group(), flies = new THREE.Group();
 {
-  const steel = new THREE.MeshStandardMaterial({ color: '#6c6e74', roughness: .42, metalness: .25 });
-  const pts = [[0, 0], [.98, 0], [1.06, .08], [1.06, 1.02], [.98, 1.12], [0, 1.14]].map(p => new THREE.Vector2(...p));
-  const head = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), steel);
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.3, .36, 4.4, 20), new THREE.MeshStandardMaterial({ color: '#7d4a2b', roughness: .7 }));
-  grip.rotation.x = Math.PI / 2; grip.position.set(0, .56, 2.9);
-  mallet.add(head, grip);
-  mallet.traverse(o => { o.castShadow = o.receiveShadow = true; o.userData.mallet = true; });
-  scene.add(mallet);
+  const metal = new THREE.MeshStandardMaterial({ color: '#85878d', roughness: .4, metalness: .3, side: THREE.DoubleSide });
+  const dark = new THREE.MeshStandardMaterial({ color: '#77726c', roughness: .5, metalness: .2, side: THREE.DoubleSide });
+  const lathe = (pts, m) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 48), m);
+  const body = lathe([[0, .03], [.78, .03], [.84, .1], [.9, .6], [.93, .64], [.93, .72], [.9, .76], [1, 1.5], [1.05, 1.52], [1.05, 1.58], [.97, 1.58]], dark);
+  lid.add(lathe([[1.14, 0], [1.16, .05], [1.14, .16], [1, .2], [.5, .25], [0, .26]], metal));
+  const knob = new THREE.Mesh(new THREE.TorusGeometry(.2, .05, 10, 24, Math.PI), dark); knob.position.y = .22; lid.add(knob);
+  lid.position.y = 1.58; bin.add(body, lid, flies);
+  bin.traverse(o => o.castShadow = o.receiveShadow = true);
+  for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(ballGeo, new THREE.MeshBasicMaterial({ color: '#2b2521' })); f.scale.setScalar(.045); flies.add(f); }
+  scene.add(bin);
 }
-const malletHome = new THREE.Vector3();
+const binHome = new THREE.Vector3();
+let lidOpen = 0;
+
+const shears = new THREE.Group(), blades = [];
+{
+  const steel = new THREE.MeshStandardMaterial({ color: '#d5d9de', roughness: .25, metalness: .35 }), grip = new THREE.MeshStandardMaterial({ color: '#d8332f', roughness: .45 });
+  for (const s of [1, -1]) {
+    // Each half points along +x and turns about the screw at its origin.
+    const half = new THREE.Group(), b = new THREE.Shape();
+    b.moveTo(-.5, s * .02); b.lineTo(1.9, 0); b.lineTo(1.5, s * .17); b.lineTo(0, s * .24); b.lineTo(-.5, s * .2); b.closePath();
+    half.add(new THREE.Mesh(slab([b], .09, .015), steel));
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.085, .1, .9, 12), grip); arm.rotation.z = Math.PI / 2; arm.position.set(-.75, .05, s * .2); arm.rotation.y = s * .25; half.add(arm);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.34, .1, 12, 32), grip); ring.rotation.x = Math.PI / 2; ring.position.set(-1.45, .05, s * .4); half.add(ring);
+    half.position.y = s > 0 ? 0 : .1; blades.push(half); shears.add(half);
+  }
+  shears.traverse(o => o.castShadow = true); shears.visible = false; scene.add(shears);
+}
+const openShears = a => { blades[0].rotation.y = a; blades[1].rotation.y = -a; };
 
 // ---------- Layout: where loose blocks rest, and a camera that shows it all ----------
 function shelves(width) {
-  // Tries every order and keeps the shortest stack of rows. The mallet goes last.
-  const gap = .42, items = pieces.map(p => ({ p, w: p.w * HOME_SCALE + gap, h: p.h * HOME_SCALE + gap }));
-  const hammer = { w: 2.5, h: 3.1 };
+  // Tries every order and keeps the shortest stack of rows. The bin goes last.
+  const gap = .42, items = pieces.filter(p => !p.binned).map(p => ({ p, w: p.w * HOME_SCALE + gap, h: p.h * HOME_SCALE + gap }));
+  const can = { w: 2.7, h: 3.2 };
   let best = null;
   const tryOrder = order => {
     const rows = []; let row = null, x = 0;
-    for (const it of [...order, hammer]) {
+    for (const it of [...order, can]) {
       if (!row || x + it.w > width) { row = { h: 0, w: 0, list: [] }; rows.push(row); x = 0; }
       row.list.push(it); x += it.w; row.w = x; row.h = Math.max(row.h, it.h);
     }
     const height = rows.reduce((a, r) => a + r.h, 0);
     if (!best || height < best.height) best = { rows, height };
   };
-  if (items.length > 6) { const s = [...items].sort((a, b) => b.h - a.h); tryOrder(s); tryOrder(items); tryOrder([...s].reverse()); }
+  if (items.length > 5) { const s = [...items].sort((a, b) => b.h - a.h); tryOrder(s); tryOrder(items); tryOrder([...s].reverse()); tryOrder([...items].sort((a, b) => b.w - a.w)); }
   else (function perm(a, rest) { rest.length ? rest.forEach((r, i) => perm([...a, r], rest.filter((_, j) => j !== i))) : tryOrder(a); })([], items);
   return best;
 }
@@ -287,12 +314,14 @@ function aim(rect, screen) {
   }
   return hi;
 }
-let side = false;
-function layout() {
-  const w = innerWidth, h = innerHeight, head = document.querySelector('header').offsetHeight;
+let side = false, zoom = 0;
+const camBase = new THREE.Vector3(), camNow = new THREE.Vector3(), zoomAt = new THREE.Vector3();
+// Puts every block at rest. With `snap` at once, otherwise they glide there.
+function layout(snap = true) {
+  const w = innerWidth, h = innerHeight, head = document.querySelector('header').offsetHeight, foot = document.querySelector('footer').offsetHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
-  const px = 10, screen = [-1 + px * 2 / w, 1 - px * 2 / w, -1 + 24 / h, 1 - (head + 30) * 2 / h];
+  const px = 10, screen = [-1 + px * 2 / w, 1 - px * 2 / w, -1 + (foot + 4) * 2 / h, 1 - (head + 34) * 2 / h];
   const bw = W / 2 + RIM, bh = H / 2 + RIM;
   let best = null;
   for (const right of [false, true]) for (let width = 6.5; width <= 14; width += .75) {
@@ -302,16 +331,21 @@ function layout() {
     const d = aim(rect, screen);
     if (!best || d < best.d - .01) best = { d, s, rect, right, width };
   }
-  aim(best.rect, screen);
+  aim(best.rect, screen); camBase.copy(camera.position);
+  if (snap) camNow.copy(camBase); else camera.position.copy(camNow);
   side = best.right;
   const x0 = side ? W / 2 + RIM + .8 : -best.width / 2;
   let z = side ? -best.s.height / 2 : bh + .7;
   for (const r of best.s.rows) {
     const gap = (best.width - r.w) / r.list.length; let x = x0;
     for (const it of r.list) {
-      const at = new THREE.Vector3(x + gap / 2 + it.w / 2, 0, z + r.h / 2);
-      if (it.p) { it.p.home = at; if (!it.p.at && drag?.piece !== it.p) { it.p.group.position.copy(at); it.p.group.scale.setScalar(HOME_SCALE); } }
-      else { at.x = x0 + best.width - 1.2; malletHome.copy(at); if (!drag?.mallet && !busy) mallet.position.copy(at); }
+      if (it.p) {
+        it.p.home = new THREE.Vector3(x + gap / 2 + it.w / 2, 0, z + r.h / 2);
+        if (!it.p.at && drag?.piece !== it.p) { if (snap) { it.p.group.position.copy(it.p.home); it.p.group.scale.setScalar(HOME_SCALE); } else glide(it.p, it.p.home, HOME_SCALE, .4); }
+      } else {
+        binHome.set(x0 + best.width - 1.3, 0, z + r.h - 1.25);
+        if (snap) bin.position.copy(binHome);
+      }
       x += it.w + gap;
     }
     z += r.h;
@@ -319,7 +353,7 @@ function layout() {
   const [a, b, c, e] = best.rect, cx = (a + c) / 2, cz = (b + e) / 2, r = Math.max(c - a, e - b) * .75;
   sun.target.position.set(cx, 0, cz); sun.position.set(cx - 7, 20, cz - 6);
   Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 50 }); sun.shadow.camera.updateProjectionMatrix();
-  placeCard();
+  placeCard(); drawSeams();
 }
 function toScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
 function placeCard() {
@@ -353,7 +387,7 @@ function spark(x, y, z, star, delay = 0) {
 function splat(x, z, color, n, dir) {
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(.72), roughness: .35 });
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(ballGeo, mat), r = Math.random() < .2 ? rand(.2, .32) : rand(.06, .16);
+    const m = new THREE.Mesh(ballGeo, mat), r = Math.random() < .2 ? rand(.16, .25) : rand(.05, .14);
     m.castShadow = true; m.scale.setScalar(r); m.position.set(x + rand(-.4, .4), .5, z + rand(-.4, .4)); scene.add(m);
     const k = rand(.3, 3.4);
     blobs.push({ m, r, v: new THREE.Vector3(dir[0] * k + rand(-1.3, 1.3), rand(2, 5), dir[1] * k + rand(-1.3, 1.3)) });
@@ -383,182 +417,287 @@ function noise(dur, freq, vol) {
 const sfx = {
   lift: () => tone(330, 520, .09), back: () => tone(300, 190, .13),
   snap: () => { tone(210, 120, .08, 'triangle', .35); noise(.05, 1800, .25); },
-  smash: () => { tone(130, 38, .28, 'sine', .6); noise(.3, 900, .8); tone(900, 420, .35, 'triangle', .07, .08); },
-  bonk: () => { tone(160, 70, .15, 'sine', .4); tone(500, 760, .12, 'sine', .1, .06); },
+  snip: () => { noise(.06, 5200, .5); tone(1900, 900, .05, 'square', .06); setTimeout(() => noise(.09, 4200, .6), 130); },
+  scream: () => { tone(620, 1150, .16, 'sawtooth', .09); tone(1150, 380, .5, 'sawtooth', .09, .16); noise(.25, 800, .5); },
+  bin: () => { tone(820, 190, .4, 'sawtooth', .08); setTimeout(() => { noise(.16, 500, .9); tone(120, 60, .2, 'triangle', .4); }, 330); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'triangle', .2, i * .1)),
 };
 
 // ---------- Rules ----------
-const snapshot = () => pieces.map(p => ({ cells: p.cells, cuts: p.cuts, at: p.at }));
-function save() { store.set('game', { level, pieces: snapshot() }); $('undo').disabled = !history.length || won; }
-function restore(list, glideBack) {
-  list.forEach((s, i) => {
-    const p = pieces[i], rebuilt = p.cells.length !== s.cells.length;
-    Object.assign(p, { cells: s.cells, cuts: s.cuts, at: s.at });
-    if (rebuilt) buildPiece(p);
-    const to = p.at ? trayPos(p, p.at) : p.home, k = p.at ? 1 : HOME_SCALE;
-    if (glideBack) glide(p, to, k); else { p.group.position.copy(to); p.group.scale.setScalar(k); }
-  });
-  if (!pieces.some(p => p.cuts.length)) clearBlobs();
+function save() {
+  if (!won) store.set('run', { level, cutsLeft, pieces: pieces.map(({ color, cells, sol, plan, cuts, cut, at, binned }) => ({ color, cells, sol, plan, cuts, cut, at, binned })) });
+  const binned = pieces.some(p => p.binned);
+  $('undo').disabled = !history.length || won || binned;
+  $('count').textContent = filled() + ' / ' + W * H;
+  $('cuts').textContent = cutsLeft;
+  $('scissors').hidden = level < 2;
+  $('scissors').disabled = !cutsLeft || won || full();
+  $('hint').disabled = won || full();
 }
-// Where a block held at `pos` would land, or null.
+// Where a block held at `pos` would land, or null. All of it must be in the tray.
 function landing(p, pos) {
   const at = [Math.round(pos.x - p.w / 2 + W / 2), Math.round(pos.z - p.h / 2 + H / 2)], cells = abs(p, at);
-  if (cells.filter(inside).length * 2 < cells.length) return null;
+  if (!cells.every(inside)) return null;
   const taken = new Set(pieces.filter(q => q !== p && q.at).flatMap(q => abs(q).map(String)));
   return cells.some(c => taken.has(c + '')) ? null : at;
 }
-function checkWin() {
-  const n = pieces.reduce((a, p) => a + (p.at ? abs(p).filter(inside).length : 0), 0);
-  if (n < W * H || pieces.some(p => overhang(p).length)) return;
-  won = true; tip(''); save(); store.set('seen', true);
-  // The next visit starts on the next level even if the button is never pressed.
-  store.set('game', { level: level + 1 });
+function makePiece(d) {
+  const p = { sol: null, plan: null, cuts: [], cut: false, at: null, binned: false, hurt: 0, phase: Math.random() * 4, home: new THREE.Vector3(), ...d, group: new THREE.Group() };
+  p.w = Math.max(...p.cells.map(c => c[0])) + 1; p.h = Math.max(...p.cells.map(c => c[1])) + 1;
+  buildPiece(p); p.group.visible = !p.binned; scene.add(p.group); return p;
+}
+// Called after every move: a full tray asks for the leftovers, then the level is done.
+function check() {
+  if (!full() || won) return;
+  setSnip(false); hideHint();
+  if (loose().length) { tip('Drag the leftover blocks into the bin'); return; }
+  won = true; tip(''); save(); store.set('run', { level: level + 1 });
   setTimeout(sfx.win, 200);
-  pieces.forEach((p, i) => { if (!calm) setTimeout(() => tween(.5, t => p.body.position.y = Math.sin(t * Math.PI) * .45, () => { p.body.position.y = 0; squash(p, .2); }), 150 + i * 70); });
-  const n2 = calm ? 8 : 46;
-  for (let i = 0; i < n2; i++) spark(rand(-W / 2 - .5, W / 2 + .5), TOP + .3, rand(-H / 2 - .5, H / 2 + .5), i % 4 === 0, .2 + i * .05);
-  const now = level;
-  setTimeout(() => { if (won && level === now) { $('lvl2').textContent = level; $('card').hidden = false; placeCard(); $('next').focus({ preventScroll: true }); } }, 1000);
+  const now = run;
+  pieces.filter(p => p.at).forEach((p, i) => { if (!calm) setTimeout(() => now === run && tween(.5, t => p.body.position.y = Math.sin(t * Math.PI) * .45, () => { p.body.position.y = 0; squash(p, .2); }), 150 + i * 70); });
+  const n = calm ? 8 : 46;
+  for (let i = 0; i < n; i++) spark(rand(-W / 2 - .5, W / 2 + .5), TOP + .3, rand(-H / 2 - .5, H / 2 + .5), i % 4 === 0, .2 + i * .05);
+  setTimeout(() => { if (now === run) { $('lvl2').textContent = level; $('card').hidden = false; placeCard(); $('next').focus({ preventScroll: true }); } }, 1000);
 }
-function strike(p) {
-  const out = overhang(p); busy = true;
-  const spot = new THREE.Vector3();
-  const goal = out.length ? out : abs(p);
-  for (const [x, y] of goal) spot.add(new THREE.Vector3(x + .5 - W / 2, 0, y + .5 - H / 2));
-  spot.divideScalar(goal.length);
-  const from = mallet.position.clone(), up = spot.clone().setY(3.4), hit = spot.clone().setY(out.length ? .25 : TOP);
-  tween(.28, t => { mallet.position.lerpVectors(from, up, ease(t)); mallet.rotation.x = .55 * ease(t); }, () =>
-    tween(.1, t => { mallet.position.lerpVectors(up, hit, t * t); mallet.rotation.x = .55 * (1 - t); }, () => {
-      if (out.length) {
-        history.push(snapshot());
-        const keep = p.cells.filter(([x, y]) => inside([x + p.at[0], y + p.at[1]])), cuts = [...p.cuts];
-        const has = (l, x, y) => l.some(c => c[0] === x && c[1] === y);
-        for (const [x, y] of keep) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
-          if (has(p.cells, x + dx, y + dy) && !has(keep, x + dx, y + dy)) cuts.push([x, y, dx, dy]);
-        p.cells = keep; p.cuts = cuts; buildPiece(p);
-        for (const [x, y] of out) splat(x + .5 - W / 2, y + .5 - H / 2, COLORS[p.color], 13, [x < 0 ? -1 : x >= W ? 1 : 0, y < 0 ? -1 : y >= H ? 1 : 0]);
-        sfx.smash(); shake = calm ? 0 : .22; navigator.vibrate?.(40); tip('');
-      } else { sfx.bonk(); squash(p, .5); }
-      tween(.16, () => {}, () => {
-        const a = mallet.position.clone();
-        tween(.4, t => { mallet.position.lerpVectors(a, malletHome, ease(t)); mallet.position.y += Math.sin(t * Math.PI) * 1.6; }, () => { mallet.position.copy(malletHome); busy = false; });
-        if (out.length) { save(); checkWin(); }
-      });
-    }));
+function throwAway(p) {
+  busy = true; p.doomed = true; sfx.bin();
+  const a = p.group.position.clone(), s = p.group.scale.x, now = run;
+  tween(.42, t => {
+    p.group.position.lerpVectors(a, bin.position, t); p.group.position.y = a.y + (.5 - a.y) * t + Math.sin(t * Math.PI) * 2.2;
+    p.group.scale.setScalar(s + (.25 - s) * t * t); p.group.rotation.y = t * 3;
+  }, () => {
+    p.binned = true; p.doomed = false; p.group.visible = false; busy = false;
+    splat(bin.position.x, bin.position.z, COLORS[p.color], 5, [0, 1]);
+    if (!calm) tween(.3, t => bin.rotation.z = Math.sin(t * 18) * .08 * (1 - t), () => bin.rotation.z = 0);
+    if (now === run) { save(); check(); }
+  });
 }
-let shake = 0;
 
-function tip(text) { $('tip').classList.toggle('off', !text); if (text) $('tip').textContent = text; }
+// ---------- Cutting ----------
+const cuttable = () => cutsLeft ? loose().filter(p => !p.cut) : [];
+// How far a seam runs through a block: [from, to] along the other axis, or null.
+function seamSpan(p, axis, k) {
+  const has = new Set(p.cells.map(String)), on = [];
+  for (let i = 0; i < 9; i++) if (axis === 'x' ? has.has([k - 1, i] + '') && has.has([k, i] + '') : has.has([i, k - 1] + '') && has.has([i, k] + '')) on.push(i);
+  return on.length ? [on[0], on[on.length - 1] + 1] : null;
+}
+function addSeam(p, axis, k, hot) {
+  const [a, b] = seamSpan(p, axis, k), s = p.group.scale.x, n = (b - a) * 3;
+  for (let i = 0; i < (hot ? 1 : n); i++) {
+    const len = hot ? b - a + .3 : .18, mid = hot ? (a + b) / 2 : a + (i + .5) / 3;
+    const m = new THREE.Mesh(boxGeo, hot ? seamHot : seamMat);
+    m.scale.set(axis === 'x' ? (hot ? .09 : .05) : len, .02, axis === 'x' ? len : (hot ? .09 : .05)).multiplyScalar(s);
+    m.position.set(p.group.position.x + ((axis === 'x' ? k : mid) - p.w / 2) * s, (THICK + (hot ? .05 : .03)) * s, p.group.position.z + ((axis === 'x' ? mid : k) - p.h / 2) * s);
+    seams.add(m);
+  }
+}
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+function drawSeams(hot) {
+  seams.clear();
+  if (snipping) for (const p of cuttable()) { for (let k = 1; k < p.w; k++) addSeam(p, 'x', k); for (let k = 1; k < p.h; k++) addSeam(p, 'y', k); }
+  if (hot) addSeam(hot.p, hot.axis, hot.k, true);
+}
+function setSnip(on) {
+  snipping = on; swipe = null; hideHint(); $('scissors').setAttribute('aria-pressed', on); canvas.classList.toggle('snip', on); drawSeams();
+  if (on) tip('Drag across a seam to cut'); else if (!full()) tip('');
+}
+// The seam that a swipe crosses, judged in the block's own squares.
+function seamFor(a, b) {
+  let best = null;
+  for (const p of cuttable()) {
+    const s = p.group.scale.x, g = p.group.position, l = v => [(v.x - g.x) / s + p.w / 2, (v.z - g.z) / s + p.h / 2], A = l(a), B = l(b);
+    const axis = Math.abs(B[0] - A[0]) > Math.abs(B[1] - A[1]) ? 'y' : 'x', i = axis === 'y' ? 0 : 1, mid = (A[1 - i] + B[1 - i]) / 2, size = axis === 'y' ? p.h : p.w;
+    if (mid < -.2 || mid > size + .2 || size < 2) continue;
+    const k = Math.max(1, Math.min(size - 1, Math.round(mid))), [f, t] = seamSpan(p, axis, k);
+    const share = (Math.min(t, Math.max(A[i], B[i])) - Math.max(f, Math.min(A[i], B[i]))) / (t - f);
+    if (share > .7 && (!best || share > best.share)) best = { p, axis, k, share };
+  }
+  return best;
+}
+function split(p, axis, k) {
+  const i = axis === 'x' ? 0 : 1, parts = [];
+  [p.cells.filter(c => c[i] < k), p.cells.filter(c => c[i] >= k)].forEach((half, side) => {
+    // A cut through a hollow shape can leave more than one bit on a side.
+    const rest = new Set(half.map(String));
+    while (rest.size) {
+      const cells = [], todo = [rest.values().next().value];
+      while (todo.length) { const c = todo.pop(); if (!rest.delete(c)) continue; const [x, y] = c.split(',').map(Number); cells.push([x, y]); for (const [dx, dy] of DIRS) if (rest.has([x + dx, y + dy] + '')) todo.push([x + dx, y + dy] + ''); }
+      const f = fit(cells), d = axis === 'x' ? [side ? -1 : 1, 0] : [0, side ? -1 : 1];
+      const cuts = f.cells.filter((c, j) => cells[j][i] === (side ? k : k - 1) && p.cells.some(o => o[0] === cells[j][0] + d[0] && o[1] === cells[j][1] + d[1])).map(c => [...c, ...d]);
+      const q = makePiece({ color: p.color, cells: f.cells, cuts, cut: true, sol: p.plan?.axis === axis && p.plan.k === k && cells.length === half.length ? p.plan.sols[side] : null });
+      const s = p.group.scale.x;
+      q.group.scale.setScalar(s);
+      q.group.position.copy(p.group.position).add(new THREE.Vector3((f.at[0] + q.w / 2 - p.w / 2) * s, 0, (f.at[1] + q.h / 2 - p.h / 2) * s));
+      q.away = d.map(v => -v); parts.push(q);
+    }
+  });
+  return parts;
+}
+function cut({ p, axis, k }) {
+  const now = run, [a, b] = seamSpan(p, axis, k), s = p.group.scale.x, mid = (a + b) / 2, len = (b - a) * s;
+  setSnip(false); tip(''); busy = true; p.hurt = 0; p.doomed = true;
+  const at = new THREE.Vector3(p.group.position.x + ((axis === 'x' ? k : mid) - p.w / 2) * s, 0, p.group.position.z + ((axis === 'x' ? mid : k) - p.h / 2) * s);
+  // The scissors come from below for a vertical seam, from the left for a horizontal one.
+  const dir = axis === 'x' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(1, 0, 0);
+  shears.rotation.y = axis === 'x' ? Math.PI / 2 : 0;
+  shears.visible = true; zoomAt.copy(at);
+  const far = at.clone().addScaledVector(dir, -len / 2 - 3).setY(1.2), near = at.clone().addScaledVector(dir, -len / 2 - .7).setY(.42), end = at.clone().addScaledVector(dir, len / 2 - 1.3).setY(.42);
+  tween(.45, t => { zoom = ease(t); shears.position.lerpVectors(far, near, ease(t)); openShears(.42 + Math.sin(t * 9) * .06); }, () => {
+    sfx.snip();
+    tween(.3, t => { shears.position.lerpVectors(near, end, t); openShears(.42 * (1 - t)); }, () => {
+      if (now !== run) return;
+      sfx.scream(); shake = calm ? 0 : .2; navigator.vibrate?.(40);
+      const parts = split(p, axis, k);
+      pieces.splice(pieces.indexOf(p), 1, ...parts); dropGroup(p.group);
+      cutsLeft--; history = [];
+      for (let i = a; i < b; i++) splat(p.group.position.x + ((axis === 'x' ? k : i + .5) - p.w / 2) * s, p.group.position.z + ((axis === 'x' ? i + .5 : k) - p.h / 2) * s, COLORS[p.color], 9, [0, .2]);
+      for (const q of parts) { q.hurt = time + 1.5; const to = q.group.position.clone(); to.x += q.away[0] * .28; to.z += q.away[1] * .28; glide(q, to, s, .25); }
+      save();
+      tween(.25, t => shears.position.lerpVectors(end, far, t), () => shears.visible = false);
+      tween(calm ? .1 : .95, () => {}, () => {
+        layout(false);
+        tween(.45, t => zoom = 1 - ease(t), () => { zoom = 0; busy = false; });
+      });
+    });
+  });
+}
+
+// ---------- Hint ----------
+function hideHint() { if (hintUntil) { hintUntil = 0; ghost.clear(); drawSeams(); } }
+function showGhost(p, at) { ghost.clear(); for (const [x, y] of abs(p, at)) { const m = new THREE.Mesh(ghostGeo, ghostMat); m.rotation.x = -Math.PI / 2; m.position.set(x + .5 - W / 2, BASE + .02, y + .5 - H / 2); ghost.add(m); } }
+function hint() {
+  if (won || busy || drag || full()) return;
+  wake(); setSnip(false);
+  const stray = pieces.find(p => p.at && String(p.at) !== String(p.sol));
+  const next = loose().find(p => p.sol), uncut = loose().find(p => p.plan);
+  if (stray) { squash(stray, .6); tip('This block is in the wrong place', 3); }
+  else if (next) { squash(next, .6); showGhost(next, next.sol); hintUntil = time + 3; tip('This block goes here', 3); }
+  else if (uncut && cutsLeft) { squash(uncut, .4); drawSeams({ p: uncut, ...uncut.plan }); hintUntil = time + 3; tip('Cut this block here', 3); }
+  else tip('That cut went wrong. Restart the level', 4);
+}
+
+let shake = 0, tipUntil = 0;
+function tip(text, secs) { tipUntil = secs ? time + secs : 0; $('tip').classList.toggle('off', !text); if (text) $('tip').textContent = text; }
 
 function start(n, saved) {
-  level = n; won = busy = false; drag = null; history = []; tweens = []; shake = 0;
-  clearBlobs(); for (const s of sparks) scene.remove(s.s); sparks = []; ghost.clear();
+  run++; level = n; won = busy = false; drag = null; history = []; tweens = []; shake = zoom = 0;
+  clearBlobs(); for (const s of sparks) scene.remove(s.s); sparks = []; ghost.clear(); hintUntil = 0; shears.visible = false; bin.rotation.z = 0;
   for (const p of pieces) dropGroup(p.group);
-  mallet.rotation.set(0, 0, 0);
-  $('card').hidden = true; $('lvl').textContent = n;
+  $('card').hidden = $('menu').hidden = true; $('lvl').textContent = n;
   const L = makeLevel(n); W = L.W; H = L.H;
-  pieces = L.pieces.map((d, i) => {
-    const p = { ...d, cuts: [], at: null, phase: i * .9 + Math.random(), group: new THREE.Group(), home: new THREE.Vector3() };
-    p.w = Math.max(...p.cells.map(c => c[0])) + 1; p.h = Math.max(...p.cells.map(c => c[1])) + 1;
-    buildPiece(p); scene.add(p.group); return p;
-  });
-  buildTray(); layout();
-  if (saved?.length === pieces.length) { restore(saved); checkWin(); }
-  if (!won) { save(); tip(store.get('seen') ? '' : 'Drag the blocks into the tray'); }
+  pieces = (saved?.pieces || L.pieces).map(makePiece);
+  cutsLeft = saved?.pieces ? saved.cutsLeft : L.cuts;
+  setSnip(false); buildTray(); save(); layout();
+  for (const p of pieces) if (p.at) { p.group.position.copy(trayPos(p, p.at)); p.group.scale.setScalar(1); }
+  if (n === 1) tip('Drag the blocks into the tray'); else if (n === 2) tip('New tool: cut a block with the scissors');
+  check();
 }
 
 // ---------- Input ----------
-const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ghostGeo = new THREE.PlaneGeometry(.94, .94);
 function pointAt(e, y) {
   const b = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), camera);
   plane.constant = -y; return ray.ray.intersectPlane(plane, new THREE.Vector3()) || new THREE.Vector3();
 }
 canvas.addEventListener('pointerdown', e => {
-  if (won || busy || drag || e.button) return;
-  wake();
-  const q = pointAt(e, .4);
-  let o = ray.intersectObjects([...pieces.map(p => p.group), mallet], true)[0]?.object.userData;
-  // Near misses on a small screen still count.
-  if (!o) { let d = .75; for (const p of pieces) for (const [x, y] of p.cells) { const s = p.group.scale.x, g = p.group.position, k = Math.hypot(g.x + (x + .5 - p.w / 2) * s - q.x, g.z + (y + .5 - p.h / 2) * s - q.z); if (k < d) { d = k; o = { piece: p }; } } }
-  if (!o) return;
+  if (won || busy || drag || swipe || e.button) return;
+  wake(); hideHint();
   try { canvas.setPointerCapture(e.pointerId); } catch {}
+  if (snipping) { swipe = { id: e.pointerId, a: pointAt(e, TOP * HOME_SCALE), hit: null }; return; }
+  const q = pointAt(e, .4), free = pieces.filter(p => !p.binned && !(full() && p.at));
+  let p = ray.intersectObjects(free.map(p => p.group), true)[0]?.object.userData.piece;
+  // Near misses on a small screen still count.
+  if (!p) { let d = .75; for (const o of free) for (const [x, y] of o.cells) { const s = o.group.scale.x, g = o.group.position, k = Math.hypot(g.x + (x + .5 - o.w / 2) * s - q.x, g.z + (y + .5 - o.h / 2) * s - q.z); if (k < d) { d = k; p = o; } } }
+  if (!p) return;
   canvas.classList.add('drag');
-  const g = o.mallet ? mallet : o.piece.group;
-  drag = { id: e.pointerId, mallet: o.mallet, piece: o.piece, before: snapshot(), was: o.piece?.at, x: e.clientX, y: e.clientY, moved: false, off: g.position.clone().sub(q).setY(0), lift: e.pointerType === 'touch' ? -.9 : 0, pos: g.position.clone() };
-  if (o.piece) { if (o.piece.move) { tweens = tweens.filter(t => t !== o.piece.move); o.piece.move = null; } drag.off.divideScalar(g.scale.x); o.piece.at = null; sfx.lift(); }
+  const g = p.group;
+  drag = { id: e.pointerId, piece: p, before: pieces.map(o => o.at), was: p.at, clearing: full(), x: e.clientX, y: e.clientY, moved: false, off: g.position.clone().sub(q).setY(0), lift: e.pointerType === 'touch' ? -.9 : 0, pos: g.position.clone() };
+  if (p.move) { tweens = tweens.filter(t => t !== p.move); p.move = null; }
+  drag.off.divideScalar(g.scale.x); p.at = null; sfx.lift();
   move(e);
 });
 function move(e) {
+  if (swipe?.id === e.pointerId) { swipe.hit = seamFor(swipe.a, pointAt(e, TOP * HOME_SCALE)); drawSeams(swipe.hit); return; }
   if (!drag || e.pointerId !== drag.id) return;
   if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) drag.moved = true;
-  drag.pos.copy(pointAt(e, drag.mallet ? .4 : LIFT)).add(drag.off); drag.pos.y = drag.mallet ? 1.6 : LIFT;
+  drag.pos.copy(pointAt(e, LIFT)).add(drag.off); drag.pos.y = drag.clearing ? 2 : LIFT;
   if (drag.moved) drag.pos.z += drag.lift;
   ghost.clear();
-  if (drag.piece && drag.moved) {
-    const at = landing(drag.piece, drag.pos);
-    if (at) for (const [x, y] of abs(drag.piece, at)) {
-      const m = new THREE.Mesh(ghostGeo, ghostMat); m.rotation.x = -Math.PI / 2;
-      m.position.set(x + .5 - W / 2, inside([x, y]) ? BASE + .02 : RIM_H + .02, y + .5 - H / 2); ghost.add(m);
-    }
-  }
+  const at = drag.moved && !drag.clearing && landing(drag.piece, drag.pos);
+  if (at) showGhost(drag.piece, at);
 }
-const ghostGeo = new THREE.PlaneGeometry(.94, .94);
 canvas.addEventListener('pointermove', move);
 function release(e, cancelled) {
+  if (swipe?.id === e.pointerId) { const { hit } = swipe; swipe = null; if (hit && !cancelled) cut(hit); else drawSeams(); return; }
   if (!drag || e.pointerId !== drag.id) return;
-  const d = drag; drag = null; ghost.clear(); canvas.classList.remove('drag');
-  if (d.mallet) {
-    const stuck = pieces.filter(p => overhang(p).length);
-    let target = null, near = 2.2;
-    if (!cancelled && !d.moved) target = stuck[0];
-    else if (!cancelled) for (const p of pieces.filter(p => p.at)) {
-      const out = overhang(p);
-      for (const [x, y] of out.length ? out : abs(p)) { const k = Math.hypot(x + .5 - W / 2 - d.pos.x, y + .5 - H / 2 - d.pos.z) + (out.length ? 0 : 1.4); if (k < near) { near = k; target = p; } }
-    }
-    if (target) return strike(target);
-    const a = mallet.position.clone(); busy = true;
-    tween(.25, t => mallet.position.lerpVectors(a, malletHome, ease(t)), () => busy = false);
-    return;
-  }
-  const p = d.piece, at = cancelled ? d.was : d.moved ? landing(p, d.pos) : d.was;
+  const d = drag, p = d.piece; drag = null; ghost.clear(); canvas.classList.remove('drag');
+  const q = pointAt(e, 1), onBin = !cancelled && d.moved && Math.min(Math.hypot(q.x - bin.position.x, q.z - bin.position.z), Math.hypot(d.pos.x - bin.position.x, d.pos.z - bin.position.z)) < 1.7;
+  if (onBin && d.clearing) return throwAway(p);
+  const at = cancelled || !d.moved ? d.was : d.clearing ? null : landing(p, d.pos);
   p.at = at;
-  if (at) glide(p, trayPos(p, at), 1, .13, () => { sfx.snap(); squash(p); if (!won) checkWin(); });
+  if (at) glide(p, trayPos(p, at), 1, .13, () => { sfx.snap(); squash(p); });
   else { sfx.back(); glide(p, p.home, HOME_SCALE); }
-  if (String(at) !== String(d.was)) history.push(d.before);
-  if (!store.get('seen')) tip(overhang(p).length ? 'Too big! Hit it with the mallet' : '');
-  save();
+  if (at && p.cuts.length && !d.was) { const c = trayPos(p, at); splat(c.x, H / 2 + .2, COLORS[p.color], 5, [0, .3]); }
+  if (String(at) !== String(d.was)) { history.push(d.before); if (level < 3) tip(''); }
+  if (onBin) tip('Fill the tray first', 2.5);
+  save(); check();
 }
 canvas.addEventListener('pointerup', e => release(e));
 canvas.addEventListener('pointercancel', e => release(e, true));
 
-function undo() { if (won || busy || drag || !history.length) return; wake(); sfx.back(); restore(history.pop(), true); save(); }
+// Undo takes back placements only: a cut or a binned block is for good.
+function undo() {
+  if (busy || drag || $('undo').disabled) return;
+  wake(); sfx.back(); hideHint(); tip('');
+  const before = history.pop();
+  pieces.forEach((p, i) => { p.at = before[i]; glide(p, p.at ? trayPos(p, p.at) : p.home, p.at ? 1 : HOME_SCALE); });
+  save();
+}
+function menu(kind) {
+  if (busy || drag || won) return;
+  setSnip(false); $('menu').hidden = false; $('menu').dataset.kind = kind;
+  $('menuTitle').textContent = kind === 'pause' ? 'Paused' : 'Start over?'; $('goto').value = level;
+  $(kind === 'pause' ? 'resume' : 'over').focus({ preventScroll: true });
+}
+const closeMenu = () => { $('menu').hidden = true; check(); };
 $('undo').onclick = undo;
-$('restart').onclick = () => { if (!busy) start(level); };
+$('restart').onclick = () => menu('restart');
+$('pause').onclick = () => menu('pause');
+$('resume').onclick = closeMenu;
+$('over').onclick = () => start(level);
+$('jump').onsubmit = e => { e.preventDefault(); const n = Math.floor(+$('goto').value); if (n >= 1 && n <= 999999) start(n); };
+$('hint').onclick = hint;
+$('scissors').onclick = () => { if (!busy && !drag) { wake(); sfx.lift(); setSnip(!snipping); } };
 $('next').onclick = () => { wake(); sfx.lift(); start(level + 1); };
-const showSound = () => { $('waves').style.display = loud ? '' : 'none'; $('sound').setAttribute('aria-pressed', loud); };
+const showSound = () => { $('sound').textContent = loud ? 'Sound on' : 'Sound off'; };
 $('sound').onclick = () => { loud = !loud; store.set('sound', loud); wake(); sfx.lift(); showSound(); };
 showSound();
-addEventListener('keydown', e => { if (e.key === 'z' || e.key === 'Z') undo(); });
-addEventListener('resize', layout);
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.key !== 'Escape') return; if (e.key === 'Escape') { if (!$('menu').hidden) closeMenu(); else setSnip(false); } else if ((e.key === 'z' || e.key === 'Z') && $('menu').hidden) undo(); });
+addEventListener('resize', () => layout());
 
 // ---------- Loop ----------
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; time += dt;
-  const run = tweens; tweens = [];
-  // A finished tween may start another, or a new level: keep only what is still wanted.
-  const alive = [];
-  for (const t of run) { t.t += dt; const k = Math.min(1, t.t / t.dur); t.step(k); if (k < 1) alive.push(t); }
+  const batch = tweens; tweens = [];
+  const alive = [], mine = run;
+  for (const t of batch) { t.t += dt; const k = Math.min(1, t.t / t.dur); t.step(k); if (k < 1) alive.push(t); }
   tweens = alive;
-  for (const t of run) if (t.t >= t.dur) t.done?.();
-  const follow = 1 - Math.exp(-dt * 22);
-  if (drag) { const g = drag.mallet ? mallet : drag.piece.group; g.position.lerp(drag.pos, follow); if (drag.piece) g.scale.setScalar(g.scale.x + (1 - g.scale.x) * follow); }
-  const stuck = pieces.some(p => overhang(p).length);
-  if (!drag?.mallet && !busy) mallet.rotation.z = stuck && !calm ? Math.sin(time * 16) * .05 * Math.max(0, Math.sin(time * 3)) : 0;
-  for (const p of pieces) { setMood(p, moodOf(p)); p.body.rotation.z = p.mood === 'scared' && !calm ? Math.sin(time * 38) * .008 : 0; }
+  // A finished tween may start others, or a new level: then the rest are stale.
+  for (const t of batch) if (t.t >= t.dur && mine === run) t.done?.();
+  const follow = 1 - Math.exp(-dt * 22), slow = 1 - Math.exp(-dt * 7);
+  if (drag) { const g = drag.piece.group; g.position.lerp(drag.pos, follow); g.scale.setScalar(g.scale.x + (1 - g.scale.x) * follow); }
+  for (const p of pieces) { setMood(p, moodOf(p)); p.body.rotation.z = (p.mood === 'scared' || p.mood === 'hurt') && !calm ? Math.sin(time * 38 + p.phase) * .008 : 0; }
+  if (tipUntil && time > tipUntil) tip('');
+  if (hintUntil) { ghostMat.opacity = .45 + Math.sin(time * 8) * .25; if (time > hintUntil) hideHint(); } else ghostMat.opacity = .5;
+  // The lid lifts once the tray is full, and shuts when the level is done.
+  lidOpen += ((full() && !won ? 1 : 0) - lidOpen) * slow;
+  lid.position.set(lidOpen * .95, 1.58 + lidOpen * .5, -lidOpen * .5); lid.rotation.z = -lidOpen * .9;
+  bin.position.lerp(binHome, slow);
+  flies.visible = won && pieces.some(p => p.binned);
+  flies.children.forEach((f, i) => f.position.set(Math.cos(time * (2 + i * .3) + i * 2) * (.5 + i * .12), 2.1 + Math.sin(time * 5 + i) * .25, Math.sin(time * (2.4 + i * .2) + i) * (.5 + i * .1)));
   for (const b of blobs) if (b.v) {
     b.v.y -= 16 * dt; b.m.position.addScaledVector(b.v, dt);
     const f = floorAt(b.m.position.x, b.m.position.z);
@@ -570,13 +709,16 @@ function frame(now) {
     s.s.scale.setScalar(s.size * Math.min(1, Math.sin(k * Math.PI) * 1.6)); s.s.position.y += s.vy * dt; s.s.position.x += s.vx * dt; s.s.material.rotation += s.spin * dt; return true;
   });
   shake = Math.max(0, shake - dt);
-  const sx = shake ? rand(-shake, shake) * .5 : 0, sy = shake ? rand(-shake, shake) * .5 : 0;
-  camera.position.x += sx; camera.position.y += sy; renderer.render(scene, camera); camera.position.x -= sx; camera.position.y -= sy;
+  camNow.lerp(camBase, slow);
+  // The close-up keeps the same angle, only nearer.
+  camera.position.copy(camNow).lerp(zoomAt.clone().addScaledVector(LOOK, Math.max(13, camera.userData.d * .62)), zoom * (calm ? 0 : 1));
+  if (shake) { camera.position.x += rand(-shake, shake) * .5; camera.position.y += rand(-shake, shake) * .5; }
+  renderer.render(scene, camera);
 }
 
-const saved = store.get('game');
-start(saved?.level >= FIRST_LEVEL ? saved.level : FIRST_LEVEL, saved?.pieces);
+const saved = store.get('run');
+start(saved?.level >= 1 ? saved.level : 1, saved);
 requestAnimationFrame(frame);
 // For automated tests.
-window.blockPuzzle = { toScreen, start, state: () => ({ level, W, H, won, busy, history: history.length, mallet: malletHome.toArray(), pieces: pieces.map(p => ({ color: p.color, cells: p.cells, sol: p.sol, at: p.at, w: p.w, h: p.h, home: p.home.toArray(), over: overhang(p).length })) }) };
+window.blockPuzzle = { toScreen, start, state: () => ({ level, W, H, won, busy, full: full(), cutsLeft, history: history.length, bin: binHome.toArray(), pieces: pieces.map(p => ({ color: p.color, cells: p.cells, sol: p.sol, plan: p.plan, at: p.at, cut: p.cut, binned: p.binned, w: p.w, h: p.h, home: p.home.toArray() })) }) };
 }
