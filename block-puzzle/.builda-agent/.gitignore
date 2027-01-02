@@ -1,0 +1,20 @@
+# Managed by BuildaGame: only sensitive or regenerable runtime state is ignored.
+# builda/builda.ps1/builda.cmd, SKILL.md, VERSION, game.json and sdk-version are committed.
+AGENT_INSTALL.md
+publish.env
+game.slot-*.json
+md_*.md
+last-*
+sdk/
+sdk-guidance/
+.sdk-install*
+tools/
+gen/
+game.*.json
+release-line
+logic-sdk/
+logic-client/
+logic-dev/
+token
+refresh-token
+auth-scope
